@@ -45,12 +45,12 @@ pdb:
   enabled: true
   minAvailable: 1
 
-# ── OIDC (Keycloak via HAProxy en hub-c) ─────────────────────
+# ── OIDC (Keycloak via edge proxy en hub-c) ──────────────────
 # La app obtiene tokens de Keycloak (issuer único = endpoint del proxy).
-# Desde dentro de cada sitio, la URL de Keycloak va vía HAProxy (inter-cluster).
+# Debe coincidir con helm/edge-proxy proxy.keycloak y helm/rhbk hostname.proxy.
 oidc:
-  # TODO: reemplazar con el hostname real del proxy en hub-c
-  authServerUrl: "https://keycloak.hub-c.example.com/realms/datagrid"
+  # TODO: reemplazar REPLACE_ME_HUB_ROUTE_SUFFIX con el suffix real del hub
+  authServerUrl: "https://keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX/realms/datagrid"
   clientId: "client-app"
   # El client secret se crea en bootstrap (NO va en Git):
   #   oc create secret generic client-app-oidc-secret -n client-app \
