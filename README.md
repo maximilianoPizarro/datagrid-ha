@@ -14,6 +14,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 | 4 | [Runbook cambio de pesos](docs/04-runbook-weights.md) |
 | 5 | [Plan de pruebas de HA](docs/05-ha-test-plan.md) |
 | 6 | [Riesgos, límites de soporte y checklist día 2](docs/06-risks-day2.md) |
+| 7 | [Cómo funciona (tráfico, edge, probes)](docs/07-how-it-works.md) |
 
 ## Instalación rápida
 
@@ -60,4 +61,8 @@ datagrid-ha/
 ## Edge / soporte
 
 > Hub edge: **Connectivity Link** + OSSM 3 (`HTTPRoute` / `ServiceEntry`).
-> Spokes: OpenShift Router. Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).
+> Spokes: OpenShift Router. Ver [cómo funciona](docs/07-how-it-works.md) y
+> [riesgos día 2](docs/06-risks-day2.md).
+
+Validación rápida del lab: abrir `https://app.<hub-route-suffix>/` (landing con
+nombre del sitio) y comprobar dots verdes de Keycloak / Data Grid.

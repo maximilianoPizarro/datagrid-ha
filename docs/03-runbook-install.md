@@ -67,8 +67,10 @@ oc adm policy add-cluster-role-to-user cluster-admin \
   -z openshift-gitops-argocd-application-controller -n openshift-gitops
 ```
 
-RHBK: crear Secret TLS `keycloak-tls` en ns `keycloak` de cada sitio (cert
-self-signed de lab o serving-cert) **antes** de que el Keycloak CR arranque HTTPS.
+RHBK TLS: el chart `helm/rhbk` crea Issuer + Certificate cert-manager
+(`keycloak-tls`) en sync-wave 1. Si el pod arranca antes que el Secret exista,
+quedará en `FailedMount` hasta que cert-manager emita (o crear el Secret TLS a mano).
+La Route del spoke es **passthrough** (no `reencrypt` sin `destinationCACertificate`).
 
 ### 1c. Passwords (siguen en values)
 
@@ -127,12 +129,19 @@ oc get gatewayclass istio   # controllerName: istio.io/gateway-controller
 Lab MVP: Gateway escucha **HTTP :80** (`gateway.tls.enabled: false`). El chart
 añade Routes OCP (shim) `app|keycloak|datagrid.<hub>` → Service del Gateway para
 reutilizar el DNS `*.apps`. `EnvoyFilter` reescribe el Host al FQDN del spoke.
+`DestinationRule` usa `insecureSkipVerify: true` hacia backends passthrough
+(certs self-signed de DG/KC).
 
-Smoke:
+Cómo encaja el path completo: [07-how-it-works.md](07-how-it-works.md).
+
+Smoke (tras sync de `client-app` + edge):
 ```bash
-curl -sk https://app.$(oc -n datagrid-ha-system get secret datagrid-ha-config \
-  -o jsonpath='{.data.hub-route-suffix}' | base64 -d)/
-# → Hello OpenShift! (placeholder client-app)
+HUB_SFX=$(oc -n datagrid-ha-system get secret datagrid-ha-config \
+  -o jsonpath='{.data.hub-route-suffix}' | base64 -d)
+curl -sk "https://app.${HUB_SFX}/" | grep -o 'datagrid-ha' | head -1
+curl -sk "https://datagrid.${HUB_SFX}/rest/v2/cache-managers/default/health/status"
+curl -skL -o /dev/null -w "%{http_code}\n" "https://keycloak.${HUB_SFX}/admin/"
+# → datagrid-ha / HEALTHY / 200
 ```
 
 ### 2a. Instalar ACM en hub-c (dos fases)
@@ -395,11 +404,29 @@ for CTX in site-a-context site-b-context; do
   oc --context=$CTX -n keycloak get csv
 done
 
-# Data Grid / Keycloak listos (ajustar nombres si el status difiere)
-# oc --context=site-a-context -n datagrid get infinispan
-# oc --context=site-a-context -n keycloak get keycloak
+# Workloads
+oc --context=site-a-context -n datagrid get infinispan
+oc --context=site-a-context -n keycloak get keycloak
+oc --context=site-a-context -n keycloak get route keycloak \
+  -o jsonpath='{.spec.tls.termination}{"\n"}'   # esperado: passthrough
 
-# Test rápido vía proxy del hub (cuando Synced/Healthy)
-curl -sk https://keycloak.MI-HUB.example.com/health/ready
-curl -sk https://datagrid.MI-HUB.example.com/rest/v2/cache-managers/default/health/status
+HUB_SFX=$(oc -n datagrid-ha-system get secret datagrid-ha-config \
+  -o jsonpath='{.data.hub-route-suffix}' | base64 -d)
+
+# Via hub edge (usar -L en Keycloak: / → /admin/ en el mismo host)
+curl -skL -o /dev/null -w "kc:%{http_code}\n" "https://keycloak.${HUB_SFX}/admin/"
+curl -sk "https://datagrid.${HUB_SFX}/rest/v2/cache-managers/default/health/status"
+curl -skL -o /dev/null -w "probe-kc:%{http_code}\n" "https://app.${HUB_SFX}/probe/keycloak"
+curl -skL -o /dev/null -w "probe-dg:%{http_code}\n" "https://app.${HUB_SFX}/probe/datagrid"
 ```
+
+### Troubleshooting rápido (503 / landing rojo)
+
+| Síntoma | Acción |
+|---------|--------|
+| KC Route “pods are down” | Confirmar `passthrough` + Secret `keycloak-tls` |
+| Edge DG 503, spoke OK con `curl -sk` | `DestinationRule` debe tener `insecureSkipVerify: true` |
+| Browser/landing KC rojo con 503 a `keycloak-admin.*` | `spec.hostname.admin` = mismo URL que `hostname` (hub) |
+| InstallPlan Pending | Subscription `Automatic`; o `oc patch installplan … approved:true` |
+
+Más detalle: [07-how-it-works.md](07-how-it-works.md#fallos-típicos-lab).

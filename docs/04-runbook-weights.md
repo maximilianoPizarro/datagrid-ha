@@ -96,7 +96,7 @@ done
 
 | Evento | Comportamiento |
 |--------|----------------|
-| Health del IngressController | El Router deja de enviar tráfico a backends que no responden |
+| Health / upstream down | Envoy deja de usar backends que fallan; DG/KC spoke caídos → 503 en ese weight |
 | Cambio de peso GitOps | Efectivo tras sync de la Application `edge-proxy` |
 | Reincorporación de sitio | Tras weight > 0 y backend healthy |
 

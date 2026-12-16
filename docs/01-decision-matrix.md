@@ -44,7 +44,10 @@
 | Complejidad operativa | ❌ Alta | ✅ Baja |
 | **Decisión** | — | ✅ **ELEGIDA** |
 
-**Justificación:** decisión del usuario; elimina la complejidad de la DB replicada. El balance `source` en la Route de Keycloak del hub minimiza las re-autenticaciones al cambiar de backend.
+**Justificación:** decisión del usuario; elimina la complejidad de la DB replicada.
+Issuer y admin públicos usan el hostname del hub (`keycloak.<hub>`); el edge
+balancea 50/50 hacia Routes passthrough de cada sitio. Cambiar de backend puede
+implicar re-login (sesiones no compartidas entre sitios).
 
 ---
 
