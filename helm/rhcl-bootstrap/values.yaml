@@ -1,0 +1,23 @@
+# Install on hub-c only (Manual InstallPlans — approve like acm-bootstrap).
+rhcl:
+  namespace: kuadrant-system
+  channel: stable-1.5
+  installPlanApproval: Manual
+
+ossm:
+  # OpenShift Service Mesh 3 provides GatewayClass-capable Istio + ServiceEntry.
+  namespace: istio-system
+  operatorNamespace: openshift-operators
+  channel: stable-3.5
+  installPlanApproval: Manual
+  istioName: default
+  cniName: default
+  # false on first helm install (CRDs missing); true after CSV Ready (fase 2)
+  createIstio: false
+
+kuadrant:
+  name: kuadrant
+  # Required so RHCL watches Istio Gateway controller
+  istioGatewayControllerNames: "istio.io/gateway-controller"
+  # false on first helm install; set true after rhcl CSV + CRDs Ready
+  createCR: false

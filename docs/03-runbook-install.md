@@ -96,6 +96,45 @@ git add -A && git commit -m "config: set install secret and credentials" && git 
 
 ## Paso 2 — Bootstrap
 
+### 2a0. Connectivity Link + OSSM 3 (hub edge Gateway API)
+
+Requerido **antes** de que Argo sincronice `edge-proxy` (HTTPRoute → spoke Routes).
+
+```bash
+oc create ns kuadrant-system
+oc create ns istio-system
+oc create ns istio-cni
+
+# Fase 1 — Subscriptions (CRDs aún no existen)
+helm upgrade --install rhcl-bootstrap helm/rhcl-bootstrap/ -n kuadrant-system
+
+# Aprobar InstallPlans Manual
+oc -n openshift-operators get installplan
+oc -n openshift-operators patch <installplan-servicemeshoperator3> --type merge \
+  -p '{"spec":{"approved":true}}'
+oc -n kuadrant-system get installplan
+oc -n kuadrant-system patch <installplan-rhcl> --type merge \
+  -p '{"spec":{"approved":true}}'
+
+oc -n openshift-operators wait csv/servicemeshoperator3.v3.5.1 \
+  --for=jsonpath='{.status.phase}'=Succeeded --timeout=15m
+oc -n kuadrant-system wait csv --all \
+  --for=jsonpath='{.status.phase}'=Succeeded --timeout=15m
+
+# Fase 2 — Istio + Kuadrant CRs
+helm upgrade rhcl-bootstrap helm/rhcl-bootstrap/ -n kuadrant-system \
+  --set ossm.createIstio=true --set kuadrant.createCR=true
+
+oc wait istio/default --for=condition=Ready --timeout=10m
+oc wait istiocni/default --for=condition=Ready --timeout=10m
+oc wait kuadrant/kuadrant -n kuadrant-system --for=condition=Ready --timeout=5m
+oc get gatewayclass istio   # controllerName: istio.io/gateway-controller
+```
+
+Lab MVP: Gateway escucha **HTTP :80** (`gateway.tls.enabled: false`). Para HTTPS,
+copiar el wildcard del Ingress al Secret `datagrid-ha-edge-tls` en `edge-proxy` y
+poner `gateway.tls.enabled: true`.
+
 ### 2a. Instalar ACM en hub-c (dos fases)
 
 ```bash
@@ -333,7 +372,7 @@ las waves dentro de un mismo chart Helm sí ordenan recursos):
 | 1 | `acm-governance` (ManagedClusters, ClusterSet; import = Paso 2d) | hub-c |
 | 2 | `site-shared-*`, `datagrid-site-*` | site-a, site-b |
 | 3 | `rhbk-site-*` | site-a, site-b |
-| 4 | `edge-proxy` (OCP Routes 50/50) | hub-c |
+| 4 | `edge-proxy` (Gateway API HTTPRoute 50/50) | hub-c |
 | 5 | `client-app-site-*` | site-a, site-b |
 
 ```bash

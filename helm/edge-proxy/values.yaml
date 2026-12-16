@@ -1,15 +1,25 @@
 # ═══════════════════════════════════════════════════════════════
-# values.yaml — edge-proxy
-# Hostnames: desde Secret datagrid-ha-config (lookup).
-# Pesos activo/pasivo: backends.siteA/B.weight (ver docs/04-runbook-weights.md).
+# values.yaml — edge-proxy (Connectivity Link / Gateway API)
+# Hostnames: Secret datagrid-ha-config (lookup) o devDefaults.
+# Pesos activo/pasivo: backends.siteA/B.weight → HTTPRoute backendRefs.
 # ═══════════════════════════════════════════════════════════════
 
 namespace: edge-proxy
 
+gateway:
+  name: datagrid-ha-edge
+  # Istio GatewayClass from OSSM3 / Sail (not openshift-default).
+  className: istio
+  istioLabel: ingressgateway
+  # Lab MVP: HTTP :80. Enable TLS after copying wildcard cert into tlsSecretName
+  # (see docs/03-runbook-install.md — oc extract from openshift-ingress).
+  tls:
+    enabled: false
+  tlsSecretName: datagrid-ha-edge-tls
+
 config:
   secretName: datagrid-ha-config
   secretNamespace: datagrid-ha-system
-  # true: Argo CD (repo-server) no hace lookup al cluster; alinear con Secret.
   useDevDefaults: true
   devDefaults:
     hub-route-suffix: "apps.ocp.kvr5m.sandbox3800.opentlc.com"
@@ -22,31 +32,14 @@ backends:
   siteB:
     weight: 50
 
-hotrod:
-  enabled: false
-
-# Proxy real en el hub (ExternalName no crea Endpoints → 503 en OCP Router).
-nginx:
-  replicas: 2
-  image:
-    repository: quay.io/nginx/nginx-unprivileged
-    tag: "1.27"
-    pullPolicy: IfNotPresent
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-
-routing:
-  keycloak:
-    balance: source
-    timeout: "60s"
-  datagridRest:
-    balance: roundrobin
-    timeout: "60s"
-  clientApp:
-    balance: source
-    timeout: "60s"
+# Components exposed on the hub Gateway (hostname prefix + spoke path host prefix).
+components:
+  - name: client-app
+    hubHostPrefix: app
+    spokeHostPrefix: app
+  - name: keycloak
+    hubHostPrefix: keycloak
+    spokeHostPrefix: keycloak
+  - name: datagrid
+    hubHostPrefix: datagrid
+    spokeHostPrefix: datagrid

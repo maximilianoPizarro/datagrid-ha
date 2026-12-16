@@ -1,0 +1,8 @@
+apiVersion: v2
+name: rhcl-bootstrap
+description: >
+  Bootstrap Red Hat Connectivity Link + OpenShift Service Mesh 3 (Istio)
+  on hub-c for Gateway API edge (HTTPRoute → external spoke Routes).
+type: application
+version: 0.1.0
+appVersion: "1.5"

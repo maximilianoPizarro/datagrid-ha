@@ -20,7 +20,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 ```bash
 # 1. cp config/datagrid-ha-config.yaml → .local.yaml, editar, oc apply en hub + sites
 #    + CHANGE_ME passwords en helm/*/values
-# 2. Bootstrap ACM + GitOps + registrar en Argo CD y ACM (docs/03-runbook-install.md)
+# 2. Bootstrap RHCL+OSSM3 (edge), ACM + GitOps + registrar Argo/ACM (docs/03)
 # 3. Desplegar todo:
 oc apply -f applicationset-instance.yaml
 ```
@@ -39,10 +39,11 @@ datagrid-ha/
 ├── config/                        # Secret de hostnames / sitios / DB hosts
 ├── helm/
 │   ├── acm-bootstrap/
+│   ├── rhcl-bootstrap/            # Connectivity Link + OSSM 3 (hub)
 │   ├── acm-governance/
 │   ├── datagrid/
 │   ├── rhbk/
-│   ├── edge-proxy/                # OCP Routes + ExternalName (Router nativo)
+│   ├── edge-proxy/                # Gateway API HTTPRoute → spoke Routes
 │   ├── client-app/
 │   └── site-shared/               # ConfigMap/PVC idénticos en ambos sitios
 └── docs/
@@ -58,5 +59,5 @@ datagrid-ha/
 
 ## Edge / soporte
 
-> El edge usa **OpenShift Router** (Routes con `alternateBackends` + ExternalName),
-> componente soportado por Red Hat. Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).
+> Hub edge: **Connectivity Link** + OSSM 3 (`HTTPRoute` / `ServiceEntry`).
+> Spokes: OpenShift Router. Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).

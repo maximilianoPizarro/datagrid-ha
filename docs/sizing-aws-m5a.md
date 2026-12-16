@@ -116,7 +116,7 @@ datos_unicos (GiB) ≈ Xmx_GiB × pods / owners × 0.70
 ## Sizing del hub-c (ACM + Argo CD + edge Routes)
 
 El hub no ejecuta Data Grid ni Keycloak, solo componentes de plataforma.
-El edge usa OpenShift Router (IngressController) + chart `helm/edge-proxy` (Routes/ExternalName; overhead bajo).
+El edge del hub usa Connectivity Link + OSSM 3 (`helm/rhcl-bootstrap`, `helm/edge-proxy` HTTPRoute); los spokes siguen con OpenShift Router.
 
 | Componente | CPU req | RAM req |
 |-----------|---------|---------|

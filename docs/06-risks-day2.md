@@ -4,10 +4,11 @@
 
 | Componente | Estado de soporte | Notas |
 |------------|------------------|-------|
-| OpenShift Router (Routes + `alternateBackends`) | ✅ Soportado por Red Hat | `helm/edge-proxy` |
+| Connectivity Link + OSSM 3 (`HTTPRoute` / `ServiceEntry`) | ✅ Soportado por Red Hat | Hub edge — `helm/edge-proxy` + `helm/rhcl-bootstrap` |
+| OpenShift Router (Routes por spoke) | ✅ Soportado por Red Hat | Exposición site-a / site-b |
 
 > Riesgo residual del edge: **hub-c como SPOF** (ver R-01).  
-> Futuro: Envoy Gateway / Connectivity Link (Kuadrant) puede reemplazar las Routes del hub.
+> No usar ExternalName + Route `alternateBackends` en el hub (sin Endpoints → 503).
 
 ---
 

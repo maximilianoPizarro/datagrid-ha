@@ -1,0 +1,41 @@
+# OpenShift Service Mesh 3 Operator (cluster-scoped in openshift-operators).
+# Provides Istio + ServiceEntry needed for HTTPRoute Hostname backends.
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: servicemeshoperator3
+  namespace: {{ .Values.ossm.operatorNamespace }}
+spec:
+  channel: {{ .Values.ossm.channel }}
+  name: servicemeshoperator3
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: {{ .Values.ossm.installPlanApproval }}
+{{- if .Values.ossm.createIstio }}
+---
+# Sail / OSSM3 Istio control plane (applied after CSV installs CRDs).
+# Namespace {{ .Values.ossm.namespace }} must exist (runbook: oc create ns).
+apiVersion: sailoperator.io/v1
+kind: Istio
+metadata:
+  name: {{ .Values.ossm.istioName }}
+spec:
+  namespace: {{ .Values.ossm.namespace }}
+  updateStrategy:
+    type: InPlace
+  values:
+    pilot:
+      env:
+        PILOT_ENABLE_ALPHA_GATEWAY_API: "true"
+        PILOT_ENABLE_GATEWAY_API: "true"
+        PILOT_ENABLE_GATEWAY_API_STATUS: "true"
+        PILOT_ENABLE_GATEWAY_API_DEPLOYMENT_CONTROLLER: "true"
+---
+apiVersion: sailoperator.io/v1
+kind: IstioCNI
+metadata:
+  name: {{ .Values.ossm.cniName }}
+spec:
+  namespace: istio-cni
+{{- end }}

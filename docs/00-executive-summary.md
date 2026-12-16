@@ -6,7 +6,7 @@
 |----------|---------------|---------------|
 | Estrategia DG | Clusters independientes por sitio + failover en cliente | Datos efímeros; prioridad disponibilidad; elimina complejidad split-brain de xsite |
 | Cache type | `distributed-cache`, `owners=2` | Escala horizontalmente; 2 owners balancea disponibilidad vs overhead (3 pods → pierde 1 y sigue operativo) |
-| Edge balancer | OpenShift Router (Routes + `alternateBackends`) | Nativo, soportado por Red Hat; pesos en `helm/edge-proxy/values.yaml` |
+| Edge balancer | Connectivity Link / Istio `HTTPRoute` (hub) + OCP Routes (spokes) | RHCL + OSSM 3; pesos en `helm/edge-proxy/values.yaml` |
 | Keycloak | Independiente por sitio + `KeycloakRealmImport` GitOps | Elimina dependencia de DB compartida entre sitios; sticky en Route del hub |
 | Secretos | Placeholders en Git / bootstrap manual | Sin ESO/Sealed Secrets en esta iteración |
 | MetalLB / VIP | Opcional | El path actual usa el IngressController del hub; VIP MetalLB es mejora futura |
@@ -20,7 +20,7 @@ flowchart TD
     subgraph HUB["CLUSTER-C (hub-c) — Hub ACM + Argo CD"]
         ACM[ACM 2.15\nGovernance]
         ARGOCD[Argo CD\nOpenShift GitOps]
-        ROUTER["OpenShift Router\nRoutes + alternateBackends 50/50\nExternalName → spoke Routes"]
+        ROUTER["Connectivity Link Gateway\nHTTPRoute 50/50 → spoke Routes"]
     end
 
     subgraph SITE_A["CLUSTER-A (site-a) — Activo 50%"]
@@ -58,8 +58,8 @@ flowchart TD
 ## Flujo de tráfico (50/50 y failover)
 
 1. El cliente resuelve el hostname del hub (`datagrid.hub-c.example.com` / `keycloak.hub-c.example.com`).
-2. El OpenShift Router en hub-c balancea con **2 backends** (site-a + site-b) vía `weight` en Route/`alternateBackends`.
-3. Los backends son Services ExternalName que apuntan a las Routes de cada spoke.
+2. El Gateway Istio (Connectivity Link) en hub-c balancea con **2 backends** (site-a + site-b) vía `HTTPRoute` `backendRefs.weight`.
+3. Los backends son `ServiceEntry` + `Hostname` hacia las Routes HTTPS de cada spoke.
 4. Si un backend no responde, el Router lo saca del pool (health checks del IngressController).
 5. Hot Rod de la app cliente es **local al sitio** (Service DNS), no pasa por el hub.
 

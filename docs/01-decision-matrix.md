@@ -19,16 +19,16 @@
 
 ## 2. Edge balancer: comparación de opciones
 
-| Criterio | OpenShift Router (nativo) | Envoy Gateway / Kuadrant | Community HAProxy Ingress |
-|----------|---------------------------|--------------------------|---------------------------|
-| Health checks | ✅ IngressController | ✅ Via policies / xDS | ✅ Nativos |
-| Backends externos (spoke Routes) | ✅ ExternalName + Route `alternateBackends` | ✅ Backend / HTTPRoute | ✅ ExternalName |
-| Pesos parametrizables GitOps | ✅ `weight` en Route / values Helm | ✅ BackendTrafficPolicy | ✅ Annotations |
+| Criterio | OpenShift Router (hub ExternalName) | Connectivity Link (HTTPRoute) | Community HAProxy Ingress |
+|----------|-------------------------------------|-------------------------------|---------------------------|
+| Health checks | ✅ IngressController | ✅ Envoy / policies | ✅ Nativos |
+| Backends externos (spoke Routes) | ❌ ExternalName sin Endpoints → 503 | ✅ ServiceEntry + Hostname `backendRef` | ✅ ExternalName |
+| Pesos parametrizables GitOps | ⚠ `alternateBackends` (roto sin Endpoints) | ✅ `HTTPRoute` `backendRefs.weight` | ✅ Annotations |
 | Hot Rod vía hub | ⚠ No (app usa Hot Rod local al sitio) | ✅ TCPRoute (futuro) | ✅ `mode tcp` |
-| Soporte Red Hat | ✅ Sí | ⚠ Parcial / roadmap | ❌ Community only |
-| **Decisión** | ✅ **ELEGIDA** | Futuro Connectivity Link | Descartada |
+| Soporte Red Hat | ✅ Router; patrón hub ExternalName no sirve | ✅ RHCL + OSSM 3 | ❌ Community only |
+| **Decisión** | Spokes only (Routes por sitio) | ✅ **ELEGIDA (hub edge)** | Descartada |
 
-**Justificación:** edge soportado por Red Hat sin chart community; pesos en `helm/edge-proxy/values.yaml`; Hot Rod queda local al sitio (client-app + DG en el mismo cluster).
+**Justificación:** el hub necesita FQDN de otros clusters; RHCL + Istio (`GatewayClass/istio`) con `ServiceEntry`/`DestinationRule`/`HTTPRoute` es el patrón documentado. OpenShift Router sigue exponiendo cada spoke. Pesos en `helm/edge-proxy/values.yaml`. Hot Rod local al sitio.
 
 ---
 

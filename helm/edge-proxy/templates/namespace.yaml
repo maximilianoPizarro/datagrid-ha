@@ -4,3 +4,6 @@ metadata:
   name: {{ .Values.namespace }}
   labels:
     {{- include "edge-proxy.labels" . | nindent 4 }}
+    # Allow Istio revision to inject/watch if mesh-wide policy requires it
+    istio-injection: disabled
+    kuadrant.io/namespace: "true"

@@ -1,0 +1,42 @@
+{{- $siteA := include "edge-proxy.configValue" (list . "site-a-route-suffix") }}
+{{- $siteB := include "edge-proxy.configValue" (list . "site-b-route-suffix") }}
+{{- range .Values.components }}
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: {{ .name }}-site-a
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" $ | nindent 4 }}
+    component: {{ .name }}
+    site: site-a
+spec:
+  hosts:
+  - {{ printf "%s.%s" .spokeHostPrefix $siteA | quote }}
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: {{ .name }}-site-b
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" $ | nindent 4 }}
+    component: {{ .name }}
+    site: site-b
+spec:
+  hosts:
+  - {{ printf "%s.%s" .spokeHostPrefix $siteB | quote }}
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+{{- end }}

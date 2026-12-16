@@ -15,7 +15,8 @@ backends:
     weight: 50
 ```
 
-El chart renderiza esos valores en las Routes del hub (`spec.to.weight` / `alternateBackends[].weight`).
+El chart renderiza esos valores en `HTTPRoute` (`spec.rules[].backendRefs[].weight`)
+hacia las Routes HTTPS de site-a / site-b (Connectivity Link / Istio Gateway).
 
 ---
 
@@ -45,11 +46,11 @@ El chart renderiza esos valores en las Routes del hub (`spec.to.weight` / `alter
      --type merge -p '{"operation":{"initiatedBy":{"username":"admin"},"sync":{}}}'
    ```
 
-4. Verificar pesos en las Routes del hub:
+4. Verificar pesos en las HTTPRoutes del hub:
    ```bash
-   oc -n edge-proxy get route keycloak -o yaml | grep -A20 "^spec:"
-   oc -n edge-proxy get route datagrid-rest -o yaml | grep -A20 "^spec:"
-   oc -n edge-proxy get route client-app -o yaml | grep -A20 "^spec:"
+   oc -n edge-proxy get httproute client-app -o yaml | grep -A30 "backendRefs"
+   oc -n edge-proxy get httproute keycloak -o yaml | grep -A30 "backendRefs"
+   oc -n edge-proxy get httproute datagrid -o yaml | grep -A30 "backendRefs"
    ```
 
 ### Opción B: via ACM label (informativa)
