@@ -11,10 +11,10 @@ config:
   secretName: datagrid-ha-config
   secretNamespace: datagrid-ha-system
   site: ""   # set in values-site-a.yaml / values-site-b.yaml
-  useDevDefaults: false
+  useDevDefaults: true
   devDefaults:
-    site-a-route-suffix: "apps.site-a.example.com"
-    site-b-route-suffix: "apps.site-b.example.com"
+    site-a-route-suffix: "apps.ocp.gtwjs.sandbox100.opentlc.com"
+    site-b-route-suffix: "apps.ocp.jgrcc.sandbox1903.opentlc.com"
 
 # ── OLM ───────────────────────────────────────────────────────
 subscription:

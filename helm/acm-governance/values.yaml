@@ -10,7 +10,7 @@ policiesNamespace: acm-policies
 config:
   secretName: datagrid-ha-config
   secretNamespace: datagrid-ha-system
-  useDevDefaults: false
+  useDevDefaults: true
   devDefaults:
     site-a-cluster-name: "site-a"
     site-b-cluster-name: "site-b"

@@ -10,11 +10,11 @@ config:
   secretName: datagrid-ha-config
   secretNamespace: datagrid-ha-system
   site: ""   # set in values-site-*.yaml
-  useDevDefaults: false
+  useDevDefaults: true
   devDefaults:
-    hub-route-suffix: "apps.hub-c.example.com"
-    site-a-route-suffix: "apps.site-a.example.com"
-    site-b-route-suffix: "apps.site-b.example.com"
+    hub-route-suffix: "apps.ocp.kvr5m.sandbox3800.opentlc.com"
+    site-a-route-suffix: "apps.ocp.gtwjs.sandbox100.opentlc.com"
+    site-b-route-suffix: "apps.ocp.jgrcc.sandbox1903.opentlc.com"
     postgres-host-site-a: "postgres.postgres.svc.cluster.local"
     postgres-host-site-b: "postgres.postgres.svc.cluster.local"
 

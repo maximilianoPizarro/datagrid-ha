@@ -9,12 +9,12 @@ namespace: edge-proxy
 config:
   secretName: datagrid-ha-config
   secretNamespace: datagrid-ha-system
-  # true solo para helm template / CI sin cluster
-  useDevDefaults: false
+  # true: Argo CD (repo-server) no hace lookup al cluster; alinear con Secret.
+  useDevDefaults: true
   devDefaults:
-    hub-route-suffix: "apps.hub-c.example.com"
-    site-a-route-suffix: "apps.site-a.example.com"
-    site-b-route-suffix: "apps.site-b.example.com"
+    hub-route-suffix: "apps.ocp.kvr5m.sandbox3800.opentlc.com"
+    site-a-route-suffix: "apps.ocp.gtwjs.sandbox100.opentlc.com"
+    site-b-route-suffix: "apps.ocp.jgrcc.sandbox1903.opentlc.com"
 
 backends:
   siteA:

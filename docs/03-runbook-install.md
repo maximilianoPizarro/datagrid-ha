@@ -49,7 +49,10 @@ for CTX in hub-c site-a-context site-b-context; do
 done
 ```
 
-Los charts componen hostnames con Helm `lookup` sobre ese Secret.
+Los charts pueden componer hostnames con Helm `lookup` sobre ese Secret
+(`oc`/`helm` local). **Argo CD no:** el repo-server renderiza sin API al
+cluster, así que en GitOps hay que poner `config.useDevDefaults: true` y los
+mismos valores en `config.devDefaults` de cada chart (alineados al Secret).
 
 ### 1b. Passwords (siguen en values)
 
