@@ -1,0 +1,40 @@
+# Placements for ACM console / optional future clusterDecisionResource AppSets.
+# Install path (applicationset-instance.yaml) uses list generators — no Placement required
+# for Argo sync. Without these CRs, ACM UI may show:
+#   "The placement referenced in the ApplicationSet is not found"
+---
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: active-datagrid-sites
+  namespace: {{ .Values.gitopsNamespace }}
+spec:
+  clusterSets:
+  - {{ .Values.clusterSet.name }}
+  predicates:
+  - requiredClusterSelector:
+      labelSelector:
+        matchExpressions:
+        - key: site
+          operator: In
+          values:
+          - site-a
+          - site-b
+---
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: active-datagrid-sites
+  namespace: {{ .Values.policiesNamespace }}
+spec:
+  clusterSets:
+  - {{ .Values.clusterSet.name }}
+  predicates:
+  - requiredClusterSelector:
+      labelSelector:
+        matchExpressions:
+        - key: site
+          operator: In
+          values:
+          - site-a
+          - site-b
