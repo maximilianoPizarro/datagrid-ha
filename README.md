@@ -15,6 +15,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 | 5 | [Plan de pruebas de HA](docs/05-ha-test-plan.md) |
 | 6 | [Riesgos, límites de soporte y checklist día 2](docs/06-risks-day2.md) |
 | 7 | [Cómo funciona (tráfico, edge, probes)](docs/07-how-it-works.md) |
+| 8 | [Activo/activo · activo/pasivo GitOps · credenciales](docs/08-active-active-passive.md) |
 
 ## Instalación rápida
 

@@ -6,15 +6,16 @@ Complementa el [resumen ejecutivo](00-executive-summary.md) y el [runbook](03-ru
 ## Vista en una frase
 
 Los clientes hablan siempre a hostnames del **hub** (`app|keycloak|datagrid.<hub-route-suffix>`).
-El hub **no** aloja Data Grid ni RHBK: un Gateway Istio (Connectivity Link) reenvía HTTPS
-a las Routes de **site-a** y **site-b** con pesos 50/50. Hot Rod de la app es **local al sitio**.
+Un Gateway Istio (Connectivity Link) reenvía HTTPS a las Routes de **site-a** y **site-b**
+con pesos 50/50. El hub además aloja un Data Grid de **sesiones Keycloak** (`kc-cache.<hub>`)
+y puede aplicar **AuthPolicy** sobre `app.<hub>`. Hot Rod de la **app** sigue siendo local al sitio.
 
 ## Quién vive dónde
 
 | Cluster | Rol | Workloads relevantes |
 |---------|-----|----------------------|
-| **hub-c** | ACM, Argo CD, edge | `edge-proxy` (Gateway + HTTPRoute + ServiceEntry), shims OCP Route `*.apps` |
-| **site-a / site-b** | Datos y auth | Infinispan (Data Grid), Keycloak (RHBK), `client-app` (landing / app) |
+| **hub-c** | ACM, Argo CD, edge, sesiones KC | `edge-proxy` (+ AuthPolicy), shims `*.apps`, `datagrid-sessions` (`kc-cache.<hub>`) |
+| **site-a / site-b** | Datos y auth | DG app, Keycloak (Hot Rod → hub sessions), `client-app` landing |
 
 Config compartida de FQDNs: Secret `datagrid-ha-config` en `datagrid-ha-system`
 (también `config.devDefaults` en charts porque Argo no hace Helm `lookup`).
@@ -78,6 +79,17 @@ Piezas del chart `helm/edge-proxy`:
   `https://datagrid.<hub>/rest/v2/cache-managers/default/health/status` → `HEALTHY`.
 - La app real usa Hot Rod a `datagrid-cluster.datagrid.svc` **en el mismo sitio**
   (no atraviesa el hub).
+
+## Sesiones Keycloak compartidas (experimental)
+
+- Ambos RHBK usan features `multi-site` + `clusterless`, sin `persistent-user-sessions`.
+- Hot Rod a `kc-cache.<hub>` (Route passthrough en hub, **no** el HTTPRoute 50/50 de `datagrid.<hub>`).
+- Upstream lo marca experimental — ver [08-active-active-passive.md](08-active-active-passive.md).
+
+## AuthPolicy en `app.<hub>`
+
+`AuthPolicy` (`helm/edge-proxy`) sobre `HTTPRoute/client-app`: JWT del realm `datagrid`;
+sin Bearer → 302 al authorize de Keycloak. Paths `/probe/*` y `/healthz` excluidos.
 
 ## Landing `client-app`
 

@@ -159,6 +159,18 @@ data:
             <a class="url" href="{{ $app }}" target="_blank" rel="noopener">{{ $app }}</a>
             <div class="status"><span class="dot ok"></span><span>Este pod · {{ $site }}</span></div>
           </article>
+          <article class="card">
+            <h2>Login OIDC (AuthPolicy)</h2>
+            <p>
+              El edge del hub (Connectivity Link <code>AuthPolicy</code>) exige JWT
+              de Keycloak en <code>app.&lt;hub&gt;</code>. Sin token → redirect al IdP.
+            </p>
+            <a class="url" href="{{ $app }}" target="_blank" rel="noopener">Abrir app (hub) → login</a>
+            <p class="meta" style="margin-top:.75rem;border:0;padding:0">
+              Usuario lab: <code>demo</code> · password en runbook / values
+              (<code>realm.demoUser</code> · probes <code>/probe/*</code> quedan públicos
+            </p>
+          </article>
         </div>
         <p class="meta">
           Hot Rod local (app real): <code>{{ .Values.infinispan.serverList }}</code>

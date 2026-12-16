@@ -76,11 +76,12 @@ flowchart TD
 
 Detalle paso a paso (TLS, probes, fallos típicos): **[07-how-it-works.md](07-how-it-works.md)**.
 
-## Landing de lab
+## Landing de lab + OIDC
 
-`helm/client-app` (modo landing) muestra el nombre del sitio y links/probes a las URLs del hub
-(` /probe/keycloak` → `/realms/master`, `/probe/datagrid` → health REST). Sirve para validar
-conectividad edge sin CORS.
+`helm/client-app` (modo landing) muestra el sitio y probes a URLs del hub. `app.<hub>` puede
+protegerse con **AuthPolicy** (Connectivity Link) frente a Keycloak; usuario lab `demo`.
+Sesiones KC compartidas vía Data Grid en hub (`kc-cache.<hub>`) — path experimental; límites y
+activo/pasivo GitOps en [08-active-active-passive.md](08-active-active-passive.md).
 
 ## Supuestos registrados
 
