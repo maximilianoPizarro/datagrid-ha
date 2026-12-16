@@ -68,11 +68,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{- define "client-app.hubKeycloakUrl" -}}
-{{- printf "https://keycloak.%s/" (include "client-app.hubSuffix" .) -}}
+{{- printf "https://keycloak.%s/admin/" (include "client-app.hubSuffix" .) -}}
+{{- end -}}
+
+{{- define "client-app.hubKeycloakProbeUrl" -}}
+{{- printf "https://keycloak.%s/realms/master" (include "client-app.hubSuffix" .) -}}
 {{- end -}}
 
 {{- define "client-app.hubDatagridUrl" -}}
-{{- printf "https://datagrid.%s/" (include "client-app.hubSuffix" .) -}}
+{{- printf "https://datagrid.%s/rest/v2/cache-managers/default/health/status" (include "client-app.hubSuffix" .) -}}
 {{- end -}}
 
 {{- define "client-app.hubAppUrl" -}}

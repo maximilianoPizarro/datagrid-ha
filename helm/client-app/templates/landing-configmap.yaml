@@ -1,6 +1,7 @@
 {{- if .Values.landing.enabled }}
 {{- $site := include "client-app.siteDisplay" . }}
 {{- $kc := include "client-app.hubKeycloakUrl" . }}
+{{- $kcProbe := include "client-app.hubKeycloakProbeUrl" . }}
 {{- $dg := include "client-app.hubDatagridUrl" . }}
 {{- $app := include "client-app.hubAppUrl" . }}
 {{- $auth := include "client-app.authServerUrl" . }}
@@ -33,14 +34,15 @@ data:
           proxy_http_version 1.1;
           proxy_ssl_server_name on;
           proxy_ssl_verify off;
-          proxy_pass {{ trimSuffix "/" $kc }}/;
+          # realms/master returns 200 JSON (avoid / → admin redirect)
+          proxy_pass {{ $kcProbe }};
           proxy_set_header Host keycloak.{{ include "client-app.hubSuffix" . }};
         }
         location /probe/datagrid {
           proxy_http_version 1.1;
           proxy_ssl_server_name on;
           proxy_ssl_verify off;
-          proxy_pass {{ trimSuffix "/" $dg }}/rest/v2/cache-managers/default/health/status;
+          proxy_pass {{ $dg }};
           proxy_set_header Host datagrid.{{ include "client-app.hubSuffix" . }};
         }
       }

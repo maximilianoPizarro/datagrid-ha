@@ -30,7 +30,8 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end -}}
 
 {{- define "rhbk.hubAdminHost" -}}
-{{- printf "https://keycloak-admin.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) -}}
+{{- /* Same public host as hostname — keycloak-admin.* is not on the hub edge */ -}}
+{{- printf "https://keycloak.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) -}}
 {{- end -}}
 
 {{- define "rhbk.exposeHost" -}}
