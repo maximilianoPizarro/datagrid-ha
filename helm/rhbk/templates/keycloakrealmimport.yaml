@@ -41,8 +41,9 @@ spec:
     - clientId: client-app
       name: "Client App"
       enabled: true
-      # Public: RHCL OIDCPolicy token exchange sends client_id only (no client_secret).
-      publicClient: true
+      publicClient: false
+      clientAuthenticatorType: client-secret
+      secret: {{ .Values.realm.clients.clientApp.secret | quote }}
       standardFlowEnabled: true
       implicitFlowEnabled: false
       # Lab: password grant for curl Bearer checks (not for production)
@@ -57,7 +58,7 @@ spec:
       - "+"
       attributes:
         access.token.lifespan: "300"
-        # OIDCPolicy/browser may use PKCE; S256 optional — do not force for lab curl flows.
+        # Do not set pkce.code.challenge.method — AuthPolicy 302 has no code_challenge.
       protocolMappers:
       - name: roles-mapper
         protocol: openid-connect
