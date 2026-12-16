@@ -22,7 +22,9 @@ subscription:
   channel: stable-v26
   installPlanApproval: Automatic
 
-instances: 2
+# Lab: 1 replica avoids AUTH_SESSION cookie_not_found when the spoke Route
+# load-balances between pods (session sticky not guaranteed through hub edge).
+instances: 1
 
 db:
   database: keycloak

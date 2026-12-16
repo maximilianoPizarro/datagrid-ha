@@ -41,12 +41,11 @@ spec:
     - clientId: client-app
       name: "Client App"
       enabled: true
-      publicClient: false
-      clientAuthenticatorType: client-secret
-      secret: {{ .Values.realm.clients.clientApp.secret | quote }}
+      # Public: OIDCPolicy code exchange has no client_secret field in the CRD.
+      publicClient: true
       standardFlowEnabled: true
       implicitFlowEnabled: false
-      # Lab: password grant for curl Bearer checks (not for production)
+      # Lab: password grant without client_secret (public client).
       directAccessGrantsEnabled: true
       protocol: openid-connect
       redirectUris:
@@ -58,7 +57,7 @@ spec:
       - "+"
       attributes:
         access.token.lifespan: "300"
-        # Do not set pkce.code.challenge.method — AuthPolicy 302 has no code_challenge.
+        # Do not force pkce.code.challenge.method (breaks non-PKCE lab curls).
       protocolMappers:
       - name: roles-mapper
         protocol: openid-connect

@@ -52,17 +52,17 @@ components:
     hubHostPrefix: datagrid
     spokeHostPrefix: datagrid
 
-# JWT AuthPolicy (Bearer + 302 to Keycloak login). Browser code-flow return
-# needs a real RP; lab smoke uses password-grant Bearer (see docs/08).
+# JWT-only AuthPolicy cannot finish browser code→app return; use OIDCPolicy.
 authPolicy:
-  enabled: true
+  enabled: false
   name: client-app-oidc
   realm: datagrid
   clientId: client-app
 
-# OIDCPolicy (code→cookie) left off — broke lab login (CODE_TO_TOKEN / cookie).
+# RHCL OIDCPolicy: authorize → /auth/callback → JWT cookie. Needs public client
+# (token exchange sends client_id only; CRD has no clientSecret).
 oidcPolicy:
-  enabled: false
+  enabled: true
   name: client-app-oidc-browser
   realm: datagrid
   clientId: client-app
