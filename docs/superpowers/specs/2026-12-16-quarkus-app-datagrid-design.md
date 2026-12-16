@@ -1,7 +1,8 @@
 # Design: Quarkus client-app writing to spoke Data Grid
 
 **Date:** 2026-12-16  
-**Status:** Pending user review  
+**Status:** Approved (user) — implementation plan ready  
+ 
 **Related:** `helm/client-app` (landing nginx today); spoke DG `datagrid-cluster`; edge `OIDCPolicy` on `app.<hub>`; hub KC sessions on `kc-cache.<hub>` (out of scope here)
 
 ## Problem
