@@ -16,8 +16,8 @@ El Gateway del hub reparte `app|keycloak|datagrid.<hub>` hacia las Routes de amb
 
 | Tema | Limitación |
 |------|------------|
-| SSO / sesión KC | Depende del Data Grid de sesiones en el **hub** (`kc-cache.<hub>`). Si cae el hub DG, ambos Keycloak degradan. |
-| Path remoto ISPN | En RHBK 26, `multi-site` + `clusterless` sin `persistent-user-sessions` es **experimental** (no prod-supported). |
+| SSO / sesión KC | Objetivo: DG hub `kc-cache.<hub>`. **Lab actual:** `remoteCache.enabled: false` hasta confiar el cert Hot Rod (Route passthrough → PKIX) o exponer LB/red privada. |
+| Path remoto ISPN | En RHBK 26, `multi-site` + `clusterless` sin `persistent-user-sessions` es **experimental**. Hot Rod a `*.apps:11222` no funciona (solo :443); a :443 hace falta truststore del cert del pod. |
 | Caché de app | Data Grid por sitio **sin** xsite — failover de app ⇒ cache miss. |
 | Postgres KC | Sigue **por sitio** (realm vía GitOps; no HA de DB). |
 | Latencia | Cada lookup de sesión puede ir Hot Rod spoke → hub. |

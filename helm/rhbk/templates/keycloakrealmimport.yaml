@@ -58,7 +58,7 @@ spec:
       - "+"
       attributes:
         access.token.lifespan: "300"
-        pkce.code.challenge.method: "S256"
+        # AuthPolicy 302 redirect is not a PKCE client; omit S256 requirement for lab.
       protocolMappers:
       - name: roles-mapper
         protocol: openid-connect
