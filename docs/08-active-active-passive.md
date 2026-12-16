@@ -87,8 +87,8 @@ Más detalle operativo: [04-runbook-weights.md](04-runbook-weights.md).
 | Keycloak Admin | `https://keycloak.<hub>/admin/` | suele ser `temp-admin` | Secret `keycloak-initial-admin` en ns `keycloak` (por sitio) |
 | Keycloak demo (OIDC) | realm `datagrid` | `demo` | `LabDemoUser123!` (`helm/rhbk/values.yaml` → `realm.demoUser`) |
 | Client OIDC `client-app` | — | (client) | `LabClientAppOidc123!` |
-| Data Grid app (spoke / edge `datagrid.<hub>`) | REST / consola | `admin` / `developer` | `LabAdminPass123!` / `LabDevPass123!` |
-| Data Grid sesiones KC (hub) | `kc-cache.<hub>` Hot Rod/REST | `developer` / `admin` | `LabKcCacheHotRod123!` / `LabKcCacheAdmin123!` |
+| Data Grid app (spoke / edge `datagrid.<hub>`) | REST / consola | `admin` / `developer` | `LabAdminPass123!` / `LabDevPass123!` — **no** guarda sesiones KC |
+| Data Grid sesiones KC (hub) | Consola `https://kc-cache.<hub>/console/` | `developer` | `LabKcCacheDev123!` (`values-hub-sessions.yaml`) · admin: `LabKcCacheAdmin123!` |
 
 Obtener admin KC generado por el Operator:
 
@@ -99,10 +99,21 @@ oc --context site-a-context -n keycloak get secret keycloak-initial-admin \
   -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-### Ver sesiones
+### Ver sesiones KC en Data Grid
 
-1. Keycloak Admin → realm **datagrid** → **Sessions**.
-2. (Opcional) Caches en el DG hub `datagrid-sessions` / consola Infinispan del cluster `kc-sessions`.
+**No** uses `https://datagrid.<hub>/` (DG de la app; `sessions`/`oidc-tokens` vacíos ahí es normal).
+
+1. Abrí `https://kc-cache.<hub>/console/` → **Open the console**.
+2. Login: `developer` / `LabKcCacheDev123!`.
+3. **Data Container** → caches `sessions`, `clientSessions`, `authenticationSessions`, …
+
+```bash
+# tamaños vía REST (mismo host)
+curl -sk -u 'developer:LabKcCacheDev123!' \
+  "https://kc-cache.${HUB_SFX}/rest/v2/caches/sessions?action=size"
+```
+
+También: Keycloak Admin → realm **datagrid** → **Sessions**.
 
 ### Smoke OIDC (Bearer)
 
