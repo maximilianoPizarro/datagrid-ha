@@ -59,7 +59,7 @@ datagrid-ha/
 |--------|-----|-----|-------|
 | `site-a` | activo (50 % tráfico) | 4.22.x | Data Grid + RHBK |
 | `site-b` | activo (50 % tráfico) | 4.22.x | Data Grid + RHBK |
-| `hub-c`  | hub ACM + Argo CD + edge proxy | 4.22.x | Sin Data Grid ni RHBK |
+| `hub-c`  | hub ACM + Argo CD + edge proxy | 4.22.x | Data Grid `kc-sessions` para sesiones de Keycloak (`remoteCache` apagado por ahora); sin RHBK |
 
 ## Edge / soporte
 
