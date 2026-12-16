@@ -1,0 +1,79 @@
+# ═══════════════════════════════════════════════════════════════
+# ALTERNATIVA OSSM/Istio — NO se aplica con el chart (está fuera de templates/)
+# ═══════════════════════════════════════════════════════════════
+#
+# Si hub-c tiene OpenShift Service Mesh (OSSM/Istio) instalado,
+# los ExternalName Services en templates/services.yaml pueden causar
+# loop de resolución con el sidecar de Envoy. Reemplazar por:
+#   1. Istio ServiceEntry (registro del servicio externo en la mesh)
+#   2. Istio VirtualService (routing 50/50 con weights)
+#
+# Para activar:
+#   - Quitar o no usar templates/services.yaml y templates/routes.yaml
+#   - Copiar/adaptar estos manifests (reemplazar los hostnames de ejemplo
+#     con los mismos suffixes del Secret datagrid-ha-config)
+#   - Aplicar vía GitOps o oc apply
+#
+# Hostnames de ejemplo = mismos patrones que el chart:
+#   keycloak.<hub-route-suffix> / keycloak.<site-*-route-suffix>
+#
+# NOTA: Connectivity Link (Kuadrant) usa Envoy Gateway (no Istio).
+# En ese caso ExternalName + OCP Routes siguen siendo válidos.
+
+---
+# Keycloak — ServiceEntry site-a
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: keycloak-site-a
+  namespace: edge-proxy
+spec:
+  hosts:
+  - keycloak.apps.site-a.example.com   # = keycloak.<site-a-route-suffix>
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+  resolution: DNS
+  location: MESH_EXTERNAL
+---
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: keycloak-site-b
+  namespace: edge-proxy
+spec:
+  hosts:
+  - keycloak.apps.site-b.example.com   # = keycloak.<site-b-route-suffix>
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+  resolution: DNS
+  location: MESH_EXTERNAL
+---
+# VirtualService — routing 50/50 (activo/pasivo = cambiar weights)
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: keycloak-proxy
+  namespace: edge-proxy
+spec:
+  hosts:
+  - keycloak.apps.hub-c.example.com   # = keycloak.<hub-route-suffix>
+  http:
+  - route:
+    - destination:
+        host: keycloak.apps.site-a.example.com
+        port:
+          number: 443
+      weight: 50
+    - destination:
+        host: keycloak.apps.site-b.example.com
+        port:
+          number: 443
+      weight: 50
+
+# Repetir ServiceEntry + VirtualService para:
+#   datagrid.<suffix>  (REST)
+#   app.<suffix>       (client-app)

@@ -1,9 +1,0 @@
-{{/*
-═══════════════════════════════════════════════════════════════
-ALTERNATIVA OSSM/Istio — documentada aquí; no se renderiza nada.
-═══════════════════════════════════════════════════════════════
-Si hub-c tiene OSSM, ExternalName Services pueden fallar con Envoy.
-Reemplazar por ServiceEntry + VirtualService (weights).
-Connectivity Link (Kuadrant) no usa Istio → ExternalName OK.
-Hosts: usar include "edge-proxy.configValue" (list . "hub-route-suffix") etc.
-*/}}

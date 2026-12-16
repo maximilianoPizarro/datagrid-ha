@@ -5,7 +5,7 @@
 #   Si existe sidecar injection en este namespace, los ExternalName Services
 #   entran en loop de resolución con Envoy. Solución: deshabilitar sidecar
 #   injection en este namespace (sidecar.istio.io/inject: "false") o usar
-#   ServiceEntry de Istio (ver templates/serviceentry-ossm.yaml comentado).
+#   ServiceEntry de Istio (ver examples/serviceentry-ossm.yaml).
 #
 # Connectivity Link (Kuadrant): no usa Istio → ExternalName funciona bien.
 
