@@ -40,13 +40,36 @@ spec:
   additionalOptions:
   - name: cache
     value: ispn
+  {{- if .Values.remoteCache.enabled }}
+  - name: cache-remote-host
+    value: {{ include "rhbk.kcCacheHost" . | quote }}
+  - name: cache-remote-port
+    value: {{ .Values.remoteCache.port | quote }}
+  - name: cache-remote-username
+    value: {{ .Values.remoteCache.username | quote }}
+  - name: cache-remote-password
+    value: {{ .Values.remoteCache.password | quote }}
+  {{- if hasKey .Values.remoteCache "tlsEnabled" }}
+  - name: cache-remote-tls-enabled
+    value: {{ .Values.remoteCache.tlsEnabled | quote }}
+  {{- end }}
+  {{- else }}
   - name: cache-stack
     value: jdbc-ping
+  {{- end }}
   - name: proxy-headers
     value: xforwarded
   features:
+  {{- if .Values.remoteCache.enabled }}
+    enabled:
+    - multi-site
+    - clusterless
+    disabled:
+    - persistent-user-sessions
+  {{- else }}
     enabled:
     - persistent-user-sessions
+  {{- end }}
   startOptimized: false
   unsupported:
     podTemplate:

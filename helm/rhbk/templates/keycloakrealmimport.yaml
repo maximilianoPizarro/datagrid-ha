@@ -46,7 +46,8 @@ spec:
       secret: {{ .Values.realm.clients.clientApp.secret | quote }}
       standardFlowEnabled: true
       implicitFlowEnabled: false
-      directAccessGrantsEnabled: false
+      # Lab: password grant for curl/AuthPolicy Bearer checks (not for production)
+      directAccessGrantsEnabled: true
       protocol: openid-connect
       redirectUris:
       - {{ printf "https://app.%s/*" (include "rhbk.configValue" (list . "hub-route-suffix")) | quote }}
@@ -72,3 +73,16 @@ spec:
       - name: data-reader
       - name: data-writer
       - name: data-admin
+    users:
+    - username: {{ .Values.realm.demoUser.username | quote }}
+      enabled: true
+      email: {{ .Values.realm.demoUser.email | quote }}
+      emailVerified: true
+      firstName: Demo
+      lastName: User
+      credentials:
+      - type: password
+        value: {{ .Values.realm.demoUser.password | quote }}
+        temporary: false
+      realmRoles:
+      - data-reader

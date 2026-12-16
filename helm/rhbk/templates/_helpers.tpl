@@ -43,3 +43,7 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- $key := printf "postgres-host-%s" .Values.config.site -}}
 {{- include "rhbk.configValue" (list . $key) -}}
 {{- end -}}
+
+{{- define "rhbk.kcCacheHost" -}}
+{{- printf "kc-cache.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) -}}
+{{- end -}}

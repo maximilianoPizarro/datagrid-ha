@@ -2,5 +2,5 @@ apiVersion: v2
 name: rhbk
 description: Red Hat build of Keycloak 26.6 — Operator + Keycloak CR + RealmImport
 type: application
-version: 0.1.3
+version: 0.1.4
 appVersion: "26.6"
