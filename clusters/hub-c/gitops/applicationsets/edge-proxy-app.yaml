@@ -1,3 +1,7 @@
+# DEPRECATED — do not apply.
+# Current install entrypoint: applicationset-instance.yaml (see docs/03-runbook-install.md)
+# This Placement/clusterDecisionResource path collides with Application names from the list generator.
+#
 # Edge proxy — OCP Router nativo (Red Hat supported, sin chart community).
 # Usa Route con alternateBackends 50/50 + ExternalName Services.
 # Para OSSM/Istio: ver helm/edge-proxy/templates/serviceentry-ossm.yaml

@@ -1,3 +1,6 @@
+# DEPRECATED — do not apply.
+# Current install entrypoint: applicationset-instance.yaml (see docs/03-runbook-install.md)
+# This Placement/clusterDecisionResource path collides with Application names from the list generator.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
