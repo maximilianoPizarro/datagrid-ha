@@ -1,14 +1,14 @@
 # Riesgos, Límites de Soporte y Checklist Día 2
 
-## Componentes fuera del catálogo Red Hat
+## Edge balancer — estado de soporte
 
-| Componente | Estado de soporte | Riesgo | Mitigación |
-|------------|------------------|--------|-----------|
-| `haproxytech/haproxy-ingress` | ❌ Community only | Bug crítico sin SLA de Red Hat | Monitoreo proactivo; plan B: HAProxy en VMs externas con keepalived |
+| Componente | Estado de soporte | Notas |
+|------------|------------------|-------|
+| OpenShift Router (Routes + `alternateBackends`) | ✅ Soportado por Red Hat | Path actual en `helm/edge-proxy` |
+| `helm/edge-proxy/extra/` (HAProxy community) | ❌ DEPRECATED — no aplicar | Material de referencia histórico |
 
-> Para escalar a soporte Red Hat en el edge balancer, considerar:
-> - OpenShift Router HA (nativo, soportado) con External DNS para el round-robin DNS.
-> - En el futuro: Envoy Gateway puede llegar al catálogo Red Hat.
+> Riesgo residual del edge: **hub-c como SPOF** (ver R-01).  
+> Futuro: Envoy Gateway / Connectivity Link (Kuadrant) puede reemplazar las Routes del hub.
 
 ---
 
@@ -61,7 +61,8 @@ for op in advanced-cluster-management gitops-operator datagrid rhbk-operator; do
 done
 ```
 
-Actualizar `base/*/subscription.yaml` y `clusters/hub-c/acm/policies/install-operators.yaml`.
+Actualizar canales en `helm/datagrid/values.yaml`, `helm/rhbk/values.yaml`,
+`helm/acm-bootstrap/values.yaml` y la Subscription de GitOps del runbook.
 
 ---
 
@@ -69,8 +70,9 @@ Actualizar `base/*/subscription.yaml` y `clusters/hub-c/acm/policies/install-ope
 
 **Impacto:** Usuarios autenticados en site-b pierden sesión cuando site-b se drena.
 
-**Mitigación:** Sticky sessions en HAProxy (cookie `SERVERID` — ya configurado en ingress-keycloak.yaml).
-Los usuarios siguen en su sitio original durante la vida de la cookie.
+**Mitigación:** Sticky / balance source en la Route de Keycloak del hub
+(`haproxy.router.openshift.io/balance` en `helm/edge-proxy`).
+Los usuarios siguen afinados a un backend mientras dure la afinidad.
 
 **Al drenar (peso=0):** No llegan nuevas sesiones a site-b, pero las existentes continúan.
 Para forzar migración de sesiones: esperar que las sesiones expiren (30 min por default)
@@ -119,7 +121,7 @@ oc-a -n datagrid get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.
 
 # Si un pod necesita SCC mayor, revisar el Operator
 # El Data Grid Operator y RHBK Operator deben funcionar con restricted-v2 en OCP 4.22
-# HAProxy Ingress Controller: verificar que runAsNonRoot=true (configurado en values.yaml)
+# Edge: OpenShift Router (Ingress Operator) — SCC gestionado por la plataforma
 ```
 
 ### RBAC mínimo
@@ -129,16 +131,14 @@ oc-a -n datagrid get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.
 oc-h -n openshift-gitops get rolebinding,clusterrolebinding \
   -l app.kubernetes.io/managed-by=openshift-gitops
 
-# El GitOpsCluster crea automáticamente el SA con permisos en los namespaces gestionados
 ```
 
 ### TLS
 
 - Data Grid: TLS habilitado (`endpointEncryption.type=Service`) ✅
 - Keycloak: HTTPS forzado (`httpEnabled: false`) ✅
-- HAProxy frontend: `haproxy-tls-secret` (crear en bootstrap) ⚠ Manual
-- HAProxy → backends: `haproxy.org/backend-protocol: https` ✅
-- Routes OCP: passthrough (DG) + reencrypt (Keycloak) → TLS end-to-end ✅
+- Hub Routes: `reencrypt` / `passthrough` según componente en `helm/edge-proxy` ✅
+- Spoke Routes Keycloak: `reencrypt` → Service `keycloak-service` ✅
 
 ---
 
@@ -159,7 +159,7 @@ oc-h -n acm-policies get policy --no-headers
 
 ### Operaciones semanales
 
-- [ ] Revisar logs de HAProxy en busca de errores de conectividad a backends
+- [ ] Revisar Routes del hub (`oc -n edge-proxy get route`) y eventos del IngressController
 - [ ] Verificar métricas de eviction de Data Grid (si tasa es alta → revisar sizing)
 - [ ] Verificar backups del hub (cluster-backup-operator)
 - [ ] Revisar actualizaciones disponibles en canales OLM
@@ -174,12 +174,7 @@ oc-b -n datagrid get csv
 - [ ] Rotación de certificados (si no es automática con cert-manager)
 - [ ] Test de failover completo (TC-03 del plan de pruebas)
 - [ ] Revisión de weights de tráfico y capacidad por sitio
-- [ ] Actualización del chart `haproxytech/haproxy-ingress` si hay nueva versión
-  ```bash
-  helm repo update haproxytech
-  helm search repo haproxytech/haproxy-ingress
-  # Si hay nueva versión: actualizar targetRevision en edge-proxy-app.yaml
-  ```
+- [ ] Revisar actualizaciones del Ingress Operator / OpenShift Router (RHCOS/OCP channel)
 
 ### Procedimiento de recovery del hub-c
 
@@ -198,6 +193,6 @@ spec:
   veleroCredentialsBackupName: latest
   veleroResourcesBackupName: latest
 EOF
-# 3. Re-instalar HAProxy Ingress Controller (Argo CD lo gestiona post-recovery)
+# 3. Re-aplicar applicationset-instance.yaml (Argo CD recrea edge-proxy Routes)
 # 4. Verificar que site-a y site-b siguen operando (no dependen de hub-c para datos)
 ```

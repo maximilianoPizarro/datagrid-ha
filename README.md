@@ -18,11 +18,14 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 ## Instalación rápida
 
 ```bash
-# 1. Editar values (hostnames, passwords)
+# 1. Editar values (hostnames, passwords, DB)
 # 2. Bootstrap ACM + GitOps + registrar clusters (ver docs/03-runbook-install.md)
 # 3. Desplegar todo:
 oc apply -f applicationset-instance.yaml
 ```
+
+**Único entrypoint GitOps:** `applicationset-instance.yaml`.  
+No aplicar `clusters/hub-c/gitops/applicationsets/` (DEPRECATED).
 
 Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/maximilianoPizarro/connectivity-link)
 
@@ -30,17 +33,16 @@ Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/max
 
 ```
 datagrid-ha/
-├── clusters/hub-c/
-│   ├── acm/                       # ManagedCluster, ClusterSet, Placement, Policy
-│   └── gitops/                    # GitOpsCluster, ApplicationSets
-├── base/
-│   ├── datagrid/                  # Infinispan, Cache, PDB, NetworkPolicy, Monitoring
-│   └── rhbk/                      # Keycloak, KeycloakRealmImport, PDB, NetworkPolicy
-├── overlays/
-│   ├── site-a/                    # Kustomize overlay + patches para CLUSTER-A
-│   └── site-b/                    # Kustomize overlay + patches para CLUSTER-B
-└── helm/
-    └── edge-proxy/                # values.yaml para haproxytech/haproxy-ingress
+├── applicationset-instance.yaml   # ÚNICO entrypoint GitOps
+├── clusters/hub-c/gitops/         # DEPRECATED Placement AppSets (no aplicar)
+├── helm/
+│   ├── acm-bootstrap/
+│   ├── acm-governance/
+│   ├── datagrid/
+│   ├── rhbk/
+│   ├── edge-proxy/                # OCP Routes + ExternalName (Router nativo)
+│   └── client-app/
+└── docs/
 ```
 
 ## Clusters
@@ -51,7 +53,9 @@ datagrid-ha/
 | `site-b` | activo (50 % tráfico) | 4.22.x | Data Grid + RHBK |
 | `hub-c`  | hub ACM + Argo CD + edge proxy | 4.22.x | Sin Data Grid ni RHBK |
 
-## Aviso de soporte
+## Edge / soporte
 
-> El componente `haproxytech/haproxy-ingress` (edge balancer) **no está soportado
-> por Red Hat**. Es open source (Apache 2.0). Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).
+> El edge actual usa **OpenShift Router** (Routes con `alternateBackends` + ExternalName),
+> componente soportado por Red Hat. Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).
+>
+> `helm/edge-proxy/extra/` es material de referencia DEPRECATED (HAProxy community) — no aplicar.
