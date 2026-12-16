@@ -18,7 +18,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 ## Instalación rápida
 
 ```bash
-# 1. Editar config/datagrid-ha-config.secret.yaml → oc apply en hub + sites
+# 1. Editar config/datagrid-ha-config.yaml → oc apply en hub + sites
 #    + CHANGE_ME passwords en helm/*/values
 # 2. Bootstrap ACM + GitOps + registrar clusters (docs/03-runbook-install.md)
 # 3. Desplegar todo:

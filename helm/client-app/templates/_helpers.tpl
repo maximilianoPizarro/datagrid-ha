@@ -49,7 +49,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- $name := $root.Values.config.secretName -}}
 {{- $s := lookup "v1" "Secret" $ns $name -}}
 {{- if or (not $s) (not $s.data) -}}
-{{- fail (printf "Secret %s/%s not found. Apply config/datagrid-ha-config.secret.yaml on this cluster first." $ns $name) -}}
+{{- fail (printf "Secret %s/%s not found. Apply config/datagrid-ha-config.yaml on this cluster first." $ns $name) -}}
 {{- end -}}
 {{- $raw := index $s.data $key -}}
 {{- if not $raw -}}

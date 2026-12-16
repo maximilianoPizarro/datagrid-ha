@@ -1,0 +1,27 @@
+# ═══════════════════════════════════════════════════════════════
+# datagrid-ha-config — ÚNICO archivo de Paso 1 (hostnames / sitios)
+# Editar stringData y aplicar en hub-c, site-a y site-b:
+#   oc apply -f config/datagrid-ha-config.yaml
+# Los charts Helm leen estas keys con lookup (ver helpers).
+# Passwords OIDC/DG/DB NO van aquí — siguen en helm/*/values CHANGE_ME_*.
+# (Nombre de archivo sin .secret.yaml para versionar el ejemplo; .gitignore ignora *.secret.yaml)
+# ═══════════════════════════════════════════════════════════════
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: datagrid-ha-system
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: datagrid-ha-config
+  namespace: datagrid-ha-system
+type: Opaque
+stringData:
+  hub-route-suffix: "apps.hub-c.example.com"
+  site-a-route-suffix: "apps.site-a.example.com"
+  site-b-route-suffix: "apps.site-b.example.com"
+  site-a-cluster-name: "site-a"
+  site-b-cluster-name: "site-b"
+  postgres-host-site-a: "postgres.site-a.example.com"
+  postgres-host-site-b: "postgres.site-b.example.com"

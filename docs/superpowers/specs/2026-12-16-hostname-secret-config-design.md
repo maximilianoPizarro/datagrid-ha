@@ -40,7 +40,7 @@ Paso 1 requires editing ~12 YAML files with repeated `REPLACE_ME_*` route suffix
 
 **Name:** `datagrid-ha-config`  
 **Namespace:** configurable, default `datagrid-ha-system` (create Namespace in the same manifest)  
-**Repo path:** `config/datagrid-ha-config.secret.yaml` (template with example values; not committed with production secrets)
+**Repo path:** `config/datagrid-ha-config.yaml` (template with example values; not committed with production secrets)
 
 Example keys (`stringData` → stored as `data` base64):
 
@@ -107,8 +107,8 @@ Keep **`applicationset-instance.yaml`** as the single apply entrypoint (already 
 ### 6. Runbook Paso 1 rewrite
 
 ```
-1. Edit config/datagrid-ha-config.secret.yaml
-2. oc apply -f config/datagrid-ha-config.secret.yaml  # on hub, site-a, site-b
+1. Edit config/datagrid-ha-config.yaml
+2. oc apply -f config/datagrid-ha-config.yaml  # on hub, site-a, site-b
 3. Confirm: oc get secret datagrid-ha-config -n datagrid-ha-system
 4. Still set CHANGE_ME passwords in helm/*/values (credentials only)
 5. applicationset-instance.yaml server URLs after argocd cluster add
