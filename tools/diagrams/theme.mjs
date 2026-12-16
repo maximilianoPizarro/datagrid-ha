@@ -28,6 +28,7 @@ export const COLOR = {
   textMuted: '#9a9d9f',
   white: '#ffffff',
   gold: '#c89738',
+  off: '#6a6e73',
   goldText: '#e0b25c',
   ink: '#111111',
 };
@@ -131,11 +132,12 @@ export function badge({ x, y, text: value }) {
  * Gold connector. `d` is an SVG path in stage coordinates; `label` is centred on
  * (lx, ly). `weight` picks the stroke: 'main' (reference size), 'thin' for short
  * hops inside a site, 'link' for node-to-node replication. `both` adds a head at
- * the start as well, for two-way traffic.
+ * the start as well, for two-way traffic. `off` greys it out and dots it, for a
+ * link that is designed but switched off in the current config.
  */
-export function arrow({ d, label, lx, ly, dashed = false, weight = 'main', both = false }) {
-  const marker = { main: 'head', thin: 'head-sm', link: 'head-xs' }[weight];
-  const cls = ['flow', weight, dashed ? 'dashed' : ''].join(' ').trim();
+export function arrow({ d, label, lx, ly, dashed = false, weight = 'main', both = false, off = false }) {
+  const marker = { main: 'head', thin: 'head-sm', link: 'head-xs' }[weight] + (off ? '-off' : '');
+  const cls = ['flow', weight, dashed ? 'dashed' : '', off ? 'off' : ''].join(' ').replace(/\s+/g, ' ').trim();
   const start = both ? ` marker-start="url(#${marker})"` : '';
   return {
     path: `<path d="${d}" class="${cls}" marker-end="url(#${marker})"${start} />`,
@@ -174,9 +176,9 @@ export function elbow(points, r = 12) {
 export function stage({ title, subtitle, caption, logo, body, arrows = [], size = STAGE }) {
   const paths = arrows.map((a) => a.path).join('\n');
   const labels = arrows.map((a) => a.label).join('\n');
-  const head = (id, w) => `
+  const head = (id, w, fill = COLOR.gold) => `
           <marker id="${id}" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="${w}" markerHeight="${w}" orient="auto-start-reverse">
-            <path d="M 0 1 L 11 6 L 0 11 z" fill="${COLOR.gold}" />
+            <path d="M 0 1 L 11 6 L 0 11 z" fill="${fill}" />
           </marker>`;
   return html`
     <div class="stage">
@@ -191,6 +193,7 @@ export function stage({ title, subtitle, caption, logo, body, arrows = [], size 
       ${body}
       <svg class="wires" viewBox="0 0 ${size.w} ${size.h}">
         <defs>${head('head', 7)}${head('head-sm', 5)}${head('head-xs', 4.4)}
+          ${head('head-off', 7, COLOR.off)}${head('head-sm-off', 5, COLOR.off)}${head('head-xs-off', 4.4, COLOR.off)}
         </defs>
         ${paths}
       </svg>
@@ -239,6 +242,7 @@ body {
 .flow.main.dashed { stroke-dasharray: 11 9; stroke-width: 4; }
 .flow.thin.dashed { stroke-dasharray: 8 7; }
 .flow.link.dashed { stroke-dasharray: 5 5; stroke-linecap: butt; }
+.flow.off { stroke: ${COLOR.off}; stroke-dasharray: 1 7; }
 .edge-label {
   position: absolute; transform: translate(-50%, -50%);
   font-family: "Red Hat Mono", monospace; font-weight: 500; font-size: 12.5px;

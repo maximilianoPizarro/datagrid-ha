@@ -167,8 +167,8 @@ function architecture(A, t) {
   const gapTop = SITE_Y[0] + SITE_H;
   const gapMid = (gapTop + SITE_Y[1]) / 2;
   const kcX = a.kc.x + a.kc.w / 2 + 18;
-  const sessFrame = { x: C3.x + 62, y: gapMid - 53, w: 450, h: 106 };
-  const sessCard = { x: sessFrame.x + 164, y: sessFrame.y + 16, w: 272, h: 80 };
+  const sessFrame = { x: C3.x + 42, y: gapMid - 53, w: 470, h: 106 }; // room for the state pill
+  const sessCard = { x: sessFrame.x + 184, y: sessFrame.y + 16, w: 272, h: 80 };
 
   const hubIn = hubRouter.y + hubRouter.h / 2;
   const gwOut = { x: gateway.x + gateway.w + 2, y: gateway.y + gateway.h / 2 };
@@ -209,10 +209,12 @@ function architecture(A, t) {
       lx: forkX,
       ly: (gwOut.y + b.routerIn.y) / 2,
     }),
-    // Both Keycloaks keep their sessions in the hub store over Hot Rod, through the
-    // kc-cache passthrough Route on 443 (Routes expose only 443).
-    arrow({ d: `M ${kcX},${a.kc.y + a.kc.h + 2} L ${kcX},${sessCard.y - 3}`, weight: 'thin' }),
-    arrow({ d: `M ${kcX},${b.kc.y - 2} L ${kcX},${sessCard.y + sessCard.h + 3}`, weight: 'thin' }),
+    // With remoteCache on, both Keycloaks keep their sessions in the hub store over
+    // Hot Rod, through the kc-cache passthrough Route on 443 (Routes expose only 443).
+    // helm/rhbk ships it off until Keycloak trusts the Data Grid certificate, so the
+    // links are drawn switched off. Drop `off` when remoteCache.enabled is true.
+    arrow({ d: `M ${kcX},${a.kc.y + a.kc.h + 2} L ${kcX},${sessCard.y - 3}`, weight: 'thin', off: true }),
+    arrow({ d: `M ${kcX},${b.kc.y - 2} L ${kcX},${sessCard.y + sessCard.h + 3}`, weight: 'thin', off: true }),
     ...a.arrows,
     ...b.arrows,
   ];
@@ -249,7 +251,7 @@ function architecture(A, t) {
       ...b.body,
 
       panel({ ...sessFrame, label: t.sessions, accent: COLOR.gold }),
-      pill({ x: sessFrame.x + 20, y: sessCard.y + 22, text: t.experimental }),
+      pill({ x: sessFrame.x + 18, y: sessCard.y + 22, text: t.sessionsState, tone: 'plain' }),
       wideCard({ ...sessCard, icon: A('datagrid.svg'), iconSize: 40, name: 'kc-sessions', role: t.sessionsRole }),
       badge({ x: a.dg.x + a.dg.w / 2, y: gapMid, text: t.noXsite }),
 
@@ -281,7 +283,7 @@ export const STRINGS = {
       subtitle:
         'Red Hat Data Grid in high availability on three OpenShift 4.22 clusters · hub-c balances two active sites 50 / 50',
       caption:
-        'Each site keeps its own app Data Grid and PostgreSQL. Only Keycloak sessions are shared, through the kc-sessions Data Grid on hub-c.',
+        'Each site keeps its own app Data Grid and PostgreSQL, where Keycloak persists its sessions. kc-sessions on hub-c is deployed, but remoteCache stays off until Keycloak trusts its TLS certificate.',
       source: 'Source of truth',
       clients: 'Clients',
       control: 'Control plane · hub-c',
@@ -291,7 +293,7 @@ export const STRINGS = {
       dgCluster: 'Data Grid 8.6 · datagrid-cluster',
       state: 'Persistence · monitoring',
       sessions: 'hub-c · Keycloak sessions',
-      experimental: 'experimental',
+      sessionsState: 'remoteCache off',
       sessionsRole: 'Hot Rod · Route 443',
       failover: 'Failover',
       legend: 'Legend',
