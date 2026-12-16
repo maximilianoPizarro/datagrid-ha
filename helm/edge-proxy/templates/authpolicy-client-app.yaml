@@ -1,0 +1,45 @@
+{{- if .Values.authPolicy.enabled }}
+{{- $hub := include "edge-proxy.configValue" (list . "hub-route-suffix") }}
+{{- $issuer := printf "https://keycloak.%s/realms/%s" $hub .Values.authPolicy.realm }}
+{{- $app := printf "https://app.%s/" $hub }}
+{{- $authURL := printf "%s/protocol/openid-connect/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid" $issuer .Values.authPolicy.clientId ($app | urlquery) }}
+# Protects hub HTTPRoute/client-app with Keycloak JWT (Connectivity Link AuthPolicy).
+# Unauthenticated browsers get 302 to the realm authorize endpoint.
+# /probe/* and /healthz are excluded so landing health checks stay public.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: {{ .Values.authPolicy.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: client-app
+  when:
+  - predicate: '!request.url_path.startsWith("/probe/")'
+  - predicate: 'request.url_path != "/healthz"'
+  overrides:
+    strategy: merge
+    rules:
+      authentication:
+        keycloak-oidc:
+          credentials:
+            authorizationHeader:
+              prefix: Bearer
+          jwt:
+            issuerUrl: {{ $issuer | quote }}
+          metrics: false
+          priority: 0
+      response:
+        success: {}
+        unauthenticated:
+          code: 302
+          headers:
+            location:
+              value: {{ $authURL | quote }}
+{{- end }}

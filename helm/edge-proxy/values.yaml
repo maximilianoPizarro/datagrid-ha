@@ -43,3 +43,10 @@ components:
   - name: datagrid
     hubHostPrefix: datagrid
     spokeHostPrefix: datagrid
+
+# Connectivity Link AuthPolicy on HTTPRoute/client-app (JWT + 302 to Keycloak).
+authPolicy:
+  enabled: true
+  name: client-app-oidc
+  realm: datagrid
+  clientId: client-app
