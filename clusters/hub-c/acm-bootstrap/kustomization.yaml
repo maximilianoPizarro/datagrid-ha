@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Bootstrap del ACM hub — aplicar ANTES de cualquier otro recurso de este repo.
+# Orden de aplicación (Kustomize respeta el orden de la lista):
+#   1. namespace.yaml
+#   2. operatorgroup.yaml
+#   3. subscription.yaml
+#   4. multiclusterhub.yaml
+resources:
+- namespace.yaml
+- operatorgroup.yaml
+- subscription.yaml
+- multiclusterhub.yaml

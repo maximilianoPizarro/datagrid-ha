@@ -1,0 +1,143 @@
+# Policy que instala vía OLM en site-a y site-b:
+#   - Data Grid Operator (channel 8.5.x)
+#   - RHBK Operator     (channel stable-v24)
+#
+# remediationAction: enforce → ACM aplica automáticamente si hay drift.
+# installPlanApproval: Automatic → permite upgrades automáticos dentro del canal.
+# Para upgrades controlados, cambiar a Manual y aprobar los InstallPlans vía GitOps.
+---
+apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+metadata:
+  name: install-datagrid-rhbk-operators
+  namespace: acm-policies
+  annotations:
+    policy.open-cluster-management.io/standards: NIST-CSF
+    policy.open-cluster-management.io/categories: CM Configuration Management
+    policy.open-cluster-management.io/controls: CM-2 Baseline Configuration
+spec:
+  remediationAction: enforce
+  disabled: false
+  policy-templates:
+  # --- Namespace: datagrid ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: datagrid-namespace
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: v1
+            kind: Namespace
+            metadata:
+              name: datagrid
+              labels:
+                app.kubernetes.io/managed-by: acm
+  # --- OperatorGroup: datagrid ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: datagrid-operatorgroup
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: operators.coreos.com/v1
+            kind: OperatorGroup
+            metadata:
+              name: datagrid-og
+              namespace: datagrid
+            spec:
+              targetNamespaces:
+              - datagrid
+  # --- Subscription: Data Grid ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: datagrid-subscription
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: operators.coreos.com/v1alpha1
+            kind: Subscription
+            metadata:
+              name: datagrid
+              namespace: datagrid
+            spec:
+              channel: 8.6.x
+              name: datagrid
+              source: redhat-operators
+              sourceNamespace: openshift-marketplace
+              installPlanApproval: Automatic
+  # --- Namespace: keycloak ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: keycloak-namespace
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: v1
+            kind: Namespace
+            metadata:
+              name: keycloak
+              labels:
+                app.kubernetes.io/managed-by: acm
+  # --- OperatorGroup: keycloak ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: keycloak-operatorgroup
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: operators.coreos.com/v1
+            kind: OperatorGroup
+            metadata:
+              name: keycloak-og
+              namespace: keycloak
+            spec:
+              targetNamespaces:
+              - keycloak
+  # --- Subscription: RHBK ---
+  - objectDefinition:
+      apiVersion: policy.open-cluster-management.io/v1
+      kind: ConfigurationPolicy
+      metadata:
+        name: rhbk-subscription
+      spec:
+        remediationAction: enforce
+        severity: high
+        object-templates:
+        - complianceType: musthave
+          objectDefinition:
+            apiVersion: operators.coreos.com/v1alpha1
+            kind: Subscription
+            metadata:
+              name: rhbk-operator
+              namespace: keycloak
+            spec:
+              channel: stable-v26
+              name: rhbk-operator
+              source: redhat-operators
+              sourceNamespace: openshift-marketplace
+              installPlanApproval: Automatic

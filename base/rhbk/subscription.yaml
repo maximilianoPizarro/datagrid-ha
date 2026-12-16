@@ -1,0 +1,27 @@
+# OperatorGroup y Subscription para RHBK Operator.
+# Canal: stable-vXX — verificar versión disponible en OCP 4.22:
+#   oc get packagemanifest rhbk-operator -n openshift-marketplace \
+#     -o jsonpath='{range .status.channels[*]}{.name}{"\t"}{.currentCSV}{"\n"}{end}'
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: keycloak-og
+  namespace: keycloak
+spec:
+  targetNamespaces:
+  - keycloak
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: rhbk-operator
+  namespace: keycloak
+spec:
+  channel: stable-v26        # RHBK 26.6 — verificado en docs.redhat.com (2026-11)
+  name: rhbk-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  # Manual OBLIGATORIO para RHBK: un upgrade automático del Operator
+  # puede causar un upgrade no intencional de la imagen de Keycloak.
+  installPlanApproval: Manual

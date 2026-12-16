@@ -1,0 +1,3 @@
+# Override de values para site-b.
+route:
+  host: "client-app.apps.site-b.example.com"   # TODO: hostname real de site-b

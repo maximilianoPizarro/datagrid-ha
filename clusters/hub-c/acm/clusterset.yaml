@@ -1,0 +1,29 @@
+# ManagedClusterSet agrupa site-a y site-b.
+# El binding en openshift-gitops habilita que el GitOpsCluster pueda referenciar el Placement.
+# El binding en acm-policies habilita la propagación de Policies.
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSet
+metadata:
+  name: datagrid-sites
+spec:
+  clusterSelector:
+    selectorType: LegacyClusterSetLabel
+---
+# Binding para Argo CD / GitOps integration (namespace openshift-gitops)
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: datagrid-sites
+  namespace: openshift-gitops
+spec:
+  clusterSet: datagrid-sites
+---
+# Binding para ACM Policies (namespace acm-policies)
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: datagrid-sites
+  namespace: acm-policies
+spec:
+  clusterSet: datagrid-sites

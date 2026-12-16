@@ -1,0 +1,8 @@
+# Normalizar line endings a LF en el repo (independiente del OS del committer)
+* text=auto eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.md   text eol=lf
+*.tpl  text eol=lf
+*.json text eol=lf
+*.sh   text eol=lf

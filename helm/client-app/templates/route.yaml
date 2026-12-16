@@ -1,0 +1,31 @@
+# OpenShift Route — exposición externa de la app cliente.
+# termination=reencrypt: el router OCP termina TLS desde el cliente y
+# re-establece TLS hacia el pod (usando el cert del Service CA inyectado arriba).
+# Esto permite que el HAProxy del hub haga health checks HTTP al path /q/health/ready.
+{{- if .Values.route.enabled }}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ include "client-app.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml .Values.route.annotations | nindent 4 }}
+spec:
+  host: {{ .Values.route.host }}   # sobreescribir en el overlay de cada sitio
+  to:
+    kind: Service
+    name: {{ include "client-app.fullname" . }}
+    weight: 100
+  port:
+    targetPort: https
+  tls:
+    termination: {{ .Values.route.termination }}
+    insecureEdgeTerminationPolicy: {{ .Values.route.insecureEdgeTerminationPolicy }}
+    # Con termination=reencrypt el router usa el cert del Service CA para
+    # verificar el pod. No hace falta especificar destinationCACertificate si
+    # se usa el Service CA del cluster.
+  wildcardPolicy: None
+{{- end }}

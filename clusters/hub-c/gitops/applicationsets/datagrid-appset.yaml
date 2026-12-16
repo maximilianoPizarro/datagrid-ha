@@ -1,0 +1,63 @@
+# ApplicationSet: despliega Data Grid en site-a y site-b.
+# El generador clusterDecisionResource usa el PlacementDecision creado por ACM
+# para el Placement "active-datagrid-sites".
+#
+# Sync waves:
+#   wave 1: namespace (ya creado por Policy, idempotente)
+#   wave 2: Infinispan CR
+#   wave 3: Cache CRs, PDB, NetworkPolicy, Monitoring
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions:
+  - missingkey=error
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: "datagrid-{{.name}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/maximilianoPizarro/datagrid-ha
+        targetRevision: main
+        path: "overlays/{{.name}}/datagrid"
+      destination:
+        server: "{{.server}}"
+        namespace: datagrid
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+        - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+      # Excluir recursos generados por el Operator que no deben ser prunados
+      ignoreDifferences:
+      - group: infinispan.org
+        kind: Infinispan
+        jsonPointers:
+        - /status
+      - group: ""
+        kind: Secret
+        name: datagrid-generated-secret
+        jsonPointers:
+        - /data

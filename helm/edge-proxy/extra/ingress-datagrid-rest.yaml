@@ -1,0 +1,48 @@
+# Ingress para Data Grid REST API — 50/50 round-robin sin sticky.
+#
+# La API REST de Data Grid es stateless desde el punto de vista del proxy:
+# cualquier nodo del cluster puede atender cualquier petición (el data locality
+# lo gestiona el cluster internamente). No se necesita sticky.
+#
+# Health check: GET /rest/v2/cache-managers/default/health/status
+# Respuesta esperada: 200 OK + body {"cluster_health": {"health_status": "HEALTHY"}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: datagrid-rest-ingress
+  namespace: edge-proxy
+  annotations:
+    kubernetes.io/ingress.class: haproxy
+    haproxy.org/load-balance: "roundrobin"
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "GET /rest/v2/cache-managers/default/health/status"
+    haproxy.org/check-interval: "5s"
+    haproxy.org/backend-protocol: "https"
+    haproxy.org/forwarded-for: "enabled"
+    haproxy.org/timeout-server: "60s"
+    haproxy.org/timeout-connect: "5s"
+spec:
+  ingressClassName: haproxy
+  tls:
+  - hosts:
+    - datagrid.hub-c.example.com  # TODO: hostname real
+    secretName: haproxy-tls-secret
+  rules:
+  - host: datagrid.hub-c.example.com  # TODO
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: datagrid-rest-site-a
+            port:
+              number: 443
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: datagrid-rest-site-b
+            port:
+              number: 443

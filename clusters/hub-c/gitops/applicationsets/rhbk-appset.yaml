@@ -1,0 +1,55 @@
+# ApplicationSet: despliega RHBK (Keycloak) en site-a y site-b.
+# Depende de que Data Grid esté running (wave mayor).
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: rhbk
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions:
+  - missingkey=error
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: "rhbk-{{.name}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "3"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/maximilianoPizarro/datagrid-ha
+        targetRevision: main
+        path: "overlays/{{.name}}/rhbk"
+      destination:
+        server: "{{.server}}"
+        namespace: keycloak
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+        - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+      ignoreDifferences:
+      - group: k8s.keycloak.org
+        kind: Keycloak
+        jsonPointers:
+        - /status
+      - group: k8s.keycloak.org
+        kind: KeycloakRealmImport
+        jsonPointers:
+        - /status

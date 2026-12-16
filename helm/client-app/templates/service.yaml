@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "client-app.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+  annotations:
+    # Habilita TLS con Service CA de OCP para la Route reencrypt
+    service.beta.openshift.io/serving-cert-secret-name: {{ include "client-app.fullname" . }}-tls
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "client-app.selectorLabels" . | nindent 4 }}
+  ports:
+  - name: http
+    port: {{ .Values.service.port }}
+    targetPort: http
+    protocol: TCP
+  - name: https
+    port: {{ .Values.service.httpsPort }}
+    targetPort: https
+    protocol: TCP

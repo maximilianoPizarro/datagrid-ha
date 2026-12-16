@@ -1,0 +1,11 @@
+# Override de values para site-a.
+# Solo se sobreescriben los valores que difieren del base values.yaml.
+route:
+  host: "client-app.apps.site-a.example.com"   # TODO: hostname real de site-a
+
+# El infinispan.serverList apunta al DG local del sitio (mismo en ambos sitios
+# porque el DNS service name es relativo al cluster OCP local).
+# No es necesario sobreescribir infinispan.serverList.
+
+# El oidc.authServerUrl apunta al HAProxy del hub (mismo en ambos sitios).
+# No es necesario sobreescribir oidc.authServerUrl.

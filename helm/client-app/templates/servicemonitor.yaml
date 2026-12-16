@@ -1,0 +1,18 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "client-app.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "client-app.selectorLabels" . | nindent 6 }}
+  endpoints:
+  - port: http
+    path: {{ .Values.metrics.path }}
+    interval: 30s
+    scrapeTimeout: 10s
+{{- end }}

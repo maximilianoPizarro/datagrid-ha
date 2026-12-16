@@ -1,0 +1,21 @@
+# GitOpsCluster conecta el Placement de ACM con la instancia de Argo CD en el hub.
+# Permite que los ApplicationSets usen el generador clusterDecisionResource
+# para descubrir automáticamente site-a y site-b.
+#
+# Prerequisito: el ACM-GitOps integration addon debe estar habilitado en el hub.
+# oc -n open-cluster-management-addon get managedclusteraddon -A | grep gitops
+---
+apiVersion: apps.open-cluster-management.io/v1beta1
+kind: GitOpsCluster
+metadata:
+  name: datagrid-gitops
+  namespace: openshift-gitops
+spec:
+  argoServer:
+    cluster: local-cluster
+    argoNamespace: openshift-gitops
+  placementRef:
+    kind: Placement
+    apiVersion: cluster.open-cluster-management.io/v1beta1
+    name: active-datagrid-sites
+    namespace: openshift-gitops

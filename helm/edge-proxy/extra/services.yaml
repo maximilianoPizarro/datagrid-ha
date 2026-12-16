@@ -1,0 +1,139 @@
+# Services ExternalName — apuntan a las Routes de site-a y site-b.
+# HAProxy resuelve el DNS del ExternalName y conecta al backend externo.
+#
+# IMPORTANTE — TLS para Hot Rod (puerto 11222 / 443 vía Route):
+# El flujo es:
+#   Cliente → HAProxy (NodePort 30222) → ExternalName → Route passthrough → Data Grid pod
+#
+# Para que HAProxy pueda establecer TLS contra la Route (puerto 443), se configura
+# el backend con ssl=true y el SNI correcto en el TCP ConfigMap (ver tcp-configmap.yaml).
+# El cliente Hot Rod se conecta a HAProxy en modo plain TCP (HAProxy negocia TLS con el backend).
+# Para TLS extremo-a-extremo cliente→HAProxy, configurar frontend TLS en el values.yaml
+# y crear el Secret haproxy-tls-secret (ver values.yaml).
+---
+# --- Data Grid Hot Rod ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: datagrid-hotrod-site-a
+  namespace: edge-proxy
+  labels:
+    site: site-a
+    app: datagrid
+  annotations:
+    # Weight para HAProxy (50 % del tráfico)
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+spec:
+  type: ExternalName
+  # TODO: reemplazar con el hostname real de la Route passthrough de Data Grid en site-a
+  externalName: datagrid.apps.site-a.example.com
+  ports:
+  - name: hotrod-tls
+    port: 443
+    protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: datagrid-hotrod-site-b
+  namespace: edge-proxy
+  labels:
+    site: site-b
+    app: datagrid
+  annotations:
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+spec:
+  type: ExternalName
+  # TODO: reemplazar con el hostname real de la Route passthrough de Data Grid en site-b
+  externalName: datagrid.apps.site-b.example.com
+  ports:
+  - name: hotrod-tls
+    port: 443
+    protocol: TCP
+---
+# --- Keycloak HTTPS ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-site-a
+  namespace: edge-proxy
+  labels:
+    site: site-a
+    app: keycloak
+  annotations:
+    # Weight 50 % + health check HTTP /health/ready
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "/health/ready"
+spec:
+  type: ExternalName
+  # TODO: reemplazar con el hostname real de la Route reencrypt de Keycloak en site-a
+  externalName: keycloak.apps.site-a.example.com
+  ports:
+  - name: https
+    port: 443
+    protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-site-b
+  namespace: edge-proxy
+  labels:
+    site: site-b
+    app: keycloak
+  annotations:
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "/health/ready"
+spec:
+  type: ExternalName
+  # TODO: reemplazar con el hostname real de la Route reencrypt de Keycloak en site-b
+  externalName: keycloak.apps.site-b.example.com
+  ports:
+  - name: https
+    port: 443
+    protocol: TCP
+---
+# --- Data Grid REST API ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: datagrid-rest-site-a
+  namespace: edge-proxy
+  labels:
+    site: site-a
+    app: datagrid-rest
+  annotations:
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "/rest/v2/cache-managers/default/health/status"
+spec:
+  type: ExternalName
+  externalName: datagrid.apps.site-a.example.com  # TODO
+  ports:
+  - name: https
+    port: 443
+    protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: datagrid-rest-site-b
+  namespace: edge-proxy
+  labels:
+    site: site-b
+    app: datagrid-rest
+  annotations:
+    haproxy.org/server-weight: "50"
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "/rest/v2/cache-managers/default/health/status"
+spec:
+  type: ExternalName
+  externalName: datagrid.apps.site-b.example.com  # TODO
+  ports:
+  - name: https
+    port: 443
+    protocol: TCP

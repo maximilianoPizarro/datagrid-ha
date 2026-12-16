@@ -1,0 +1,16 @@
+apiVersion: v2
+name: client-app
+description: >
+  Monolito cliente de Data Grid HA: autentica con Keycloak (OIDC)
+  y usa Data Grid como cache vía Hot Rod (conexión directa al cluster del sitio).
+type: application
+version: 0.1.0
+appVersion: "1.0.0"  # TODO: versión de la imagen de la aplicación
+keywords:
+- datagrid
+- keycloak
+- oidc
+- hotrod
+- quarkus
+maintainers:
+- name: TODO

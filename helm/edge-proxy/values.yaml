@@ -1,0 +1,132 @@
+# values.yaml para haproxytech/haproxy-ingress (community chart)
+# Referencia: https://github.com/haproxytech/helm-charts/tree/main/haproxy-ingress
+#
+# ⚠ Este chart NO está soportado por Red Hat.
+# ⚠ Verificar la versión del chart antes de fijarla:
+#    helm search repo haproxytech/haproxy-ingress --versions
+#
+# Arquitectura del edge proxy:
+#   - 2 réplicas (PDB minAvailable=1)
+#   - Ingress HTTP/HTTPS → Keycloak (sticky: cookie SERVERID)
+#   - Ingress HTTP/HTTPS → Data Grid REST (round-robin 50/50 con health check)
+#   - TCP port 11222 → Data Grid Hot Rod (round-robin 50/50 con tcp-check)
+#
+# Backends externos: Routes de site-a y site-b expuestas vía ExternalName Services
+# (definidos en helm/edge-proxy/extra/services.yaml)
+
+controller:
+  replicaCount: 2
+
+  # IngressClass: haproxy
+  ingressClass: haproxy
+  ingressClassResource:
+    name: haproxy
+    enabled: true
+    default: false
+
+  # Service del controller:
+  # NodePort para simulación/lab.
+  # TODO: cambiar a LoadBalancer + MetalLB para producción:
+  #   type: LoadBalancer
+  #   loadBalancerIP: "192.168.0.100"  # TODO: IP de la VIP MetalLB
+  service:
+    type: NodePort
+    nodePorts:
+      http: 30080
+      https: 30443
+      stat: 31024
+    # Puertos adicionales para Hot Rod TCP (ver tcp-services ConfigMap)
+    additionalPorts:
+    - name: hotrod
+      port: 11222
+      nodePort: 30222
+      protocol: TCP
+
+  # ConfigMap global de HAProxy
+  config:
+    # Timeouts
+    timeout-connect: "5s"
+    timeout-client: "60s"
+    timeout-server: "60s"
+    timeout-tunnel: "3600s"  # Long-lived Hot Rod connections
+
+    # Health checks globales
+    timeout-check: "5s"
+
+    # Preservación de IP de origen
+    # Con NodePort, usar X-Forwarded-For (configurar en Routes de A y B):
+    # haproxy.router.openshift.io/ip_whitelist y X-Forwarded-For en el Ingress de OCP
+    forwarded-for: "enabled"
+
+    # Rate limiting básico (sin licencia)
+    # Limita a 100 req/s por IP de origen para Keycloak
+    rate-limit-period: "1s"
+    rate-limit-size: "100"
+
+    # Logs
+    log-format-http: >-
+      %ci:%cp [%t] %ft %b/%s %Tq/%Tw/%Tc/%Tr/%Ta
+      %ST %B %tsc %ac/%fc/%bc/%sc/%rc %{+Q}r
+
+  # TCP services — mapea puerto local → Service del cluster
+  # Formato: "<port>: <namespace/service:service-port>"
+  # Los Services datagrid-hotrod-* son ExternalName (ver extra/services.yaml)
+  extraArgs:
+  - --tcp-services-configmap=edge-proxy/haproxy-tcp-services
+
+  # Certificados TLS para el frontend HTTPS del proxy
+  # TODO: crear el Secret con los certificados (bootstrap manual):
+  #   oc create secret tls haproxy-tls-secret -n edge-proxy \
+  #     --cert=tls.crt --key=tls.key
+  defaultTLSSecret:
+    enabled: true
+    secret: edge-proxy/haproxy-tls-secret  # TODO
+
+  # Anti-affinity: las 2 réplicas deben estar en nodos diferentes
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: haproxy-ingress
+        topologyKey: kubernetes.io/hostname
+
+  # Recursos
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+  # PodDisruptionBudget
+  podDisruptionBudget:
+    enable: true
+    minAvailable: 1
+
+  # SCC mínima para OpenShift
+  # HAProxy Ingress Controller necesita bindear puertos bajos → SCC anyuid no es necesaria
+  # con puertos > 1024 (configurados arriba). En OCP, el SCC por defecto "restricted-v2"
+  # es suficiente si no se usan puertos privilegiados.
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+      - ALL
+    runAsNonRoot: true
+
+  # Métricas Prometheus (HAProxy stats)
+  metrics:
+    enabled: true
+    port: 9101
+    serviceMonitor:
+      enabled: true
+      namespace: edge-proxy
+      labels:
+        app: haproxy-ingress

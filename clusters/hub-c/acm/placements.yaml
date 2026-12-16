@@ -1,0 +1,36 @@
+# Placement para GitOps (namespace openshift-gitops):
+# Selecciona clusters con role=active del ClusterSet datagrid-sites.
+# Referenciado por GitOpsCluster y por los ApplicationSets.
+---
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: active-datagrid-sites
+  namespace: openshift-gitops
+spec:
+  clusterSets:
+  - datagrid-sites
+  predicates:
+  - requiredClusterSelector:
+      labelSelector:
+        matchLabels:
+          role: active
+  # Sin límite de clusters (despliega en todos los activos)
+  numberOfClusters: 2
+---
+# Placement para ACM Policies (namespace acm-policies):
+# Mismo selector — instala operadores en todos los clusters activos.
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  name: active-datagrid-sites
+  namespace: acm-policies
+spec:
+  clusterSets:
+  - datagrid-sites
+  predicates:
+  - requiredClusterSelector:
+      labelSelector:
+        matchLabels:
+          role: active
+  numberOfClusters: 2

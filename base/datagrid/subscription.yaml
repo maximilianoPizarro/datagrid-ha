@@ -1,0 +1,24 @@
+# OperatorGroup y Subscription para Data Grid Operator.
+# En la mayoría de los entornos estos ya fueron creados por la ACM Policy.
+# Incluirlos en la base de Kustomize permite que Argo CD verifique la compliance (drift detection).
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: datagrid-og
+  namespace: datagrid
+spec:
+  targetNamespaces:
+  - datagrid
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: datagrid
+  namespace: datagrid
+spec:
+  channel: 8.6.x            # Data Grid 8.6 — verificado en docs.redhat.com (2026-06)
+  name: datagrid
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Manual  # Manual: evita upgrades automáticos del Operator

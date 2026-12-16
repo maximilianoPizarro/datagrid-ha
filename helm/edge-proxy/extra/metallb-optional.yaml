@@ -1,0 +1,65 @@
+# MetalLB — OPCIONAL, solo para producción on-prem.
+# En simulación, el Service es NodePort (ver values.yaml).
+#
+# Para activar en producción:
+# 1. Instalar MetalLB Operator en hub-c vía OLM (channel: stable)
+# 2. Descomentaar estos recursos y hacer push al repo.
+# 3. Cambiar Service.type a LoadBalancer en values.yaml.
+#
+# Prerequisito: crear el MetalLB CR primero:
+#   oc apply -f - <<EOF
+#   apiVersion: metallb.io/v1beta1
+#   kind: MetalLB
+#   metadata:
+#     name: metallb
+#     namespace: metallb-system
+#   EOF
+#
+# El archivo está incluido en kustomization.yaml pero todos los recursos
+# están comentados. Descomentar cuando MetalLB esté instalado.
+
+# ---
+# apiVersion: metallb.io/v1beta1
+# kind: IPAddressPool
+# metadata:
+#   name: edge-proxy-vip
+#   namespace: metallb-system
+# spec:
+#   addresses:
+#   - 192.168.0.100/32  # TODO: IP real de la VIP
+#   autoAssign: false   # Solo se asigna cuando el Service la solicita explícitamente
+# ---
+# apiVersion: metallb.io/v1beta1
+# kind: L2Advertisement
+# metadata:
+#   name: edge-proxy-l2
+#   namespace: metallb-system
+# spec:
+#   ipAddressPools:
+#   - edge-proxy-vip
+#   nodeSelectors:
+#   - matchLabels:
+#       # Limitar la VIP a nodos específicos (mejora disponibilidad ante caída de nodo)
+#       # node-role.kubernetes.io/worker: ""
+#       {}  # TODO: agregar selector de nodos si se usa BGP/L2 selectivo
+
+# Para producción con BGP (mayor disponibilidad, sin SPOF en nodo que tiene la VIP):
+# ---
+# apiVersion: metallb.io/v1beta2
+# kind: BGPPeer
+# metadata:
+#   name: router-peer
+#   namespace: metallb-system
+# spec:
+#   myASN: 64512       # TODO: ASN local
+#   peerASN: 64513     # TODO: ASN del router externo
+#   peerAddress: 192.168.0.1  # TODO: IP del router BGP
+# ---
+# apiVersion: metallb.io/v1beta1
+# kind: BGPAdvertisement
+# metadata:
+#   name: edge-proxy-bgp
+#   namespace: metallb-system
+# spec:
+#   ipAddressPools:
+#   - edge-proxy-vip

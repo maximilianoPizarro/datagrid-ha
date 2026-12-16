@@ -1,0 +1,58 @@
+# ApplicationSet: despliega client-app en site-a y site-b.
+# Usa el chart Helm local del repo (no un chart de un registry externo).
+# Wave 5: después de Data Grid (2), RHBK (3) y el edge proxy (4).
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: client-app
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions:
+  - missingkey=error
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: "client-app-{{.name}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "5"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/maximilianoPizarro/datagrid-ha
+        targetRevision: main
+        path: helm/client-app
+        helm:
+          # values base + override del sitio
+          valueFiles:
+          - values.yaml
+          - ../../overlays/{{.name}}/client-app/values.yaml
+      destination:
+        server: "{{.server}}"
+        namespace: client-app
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+        - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+      ignoreDifferences:
+      - group: ""
+        kind: ConfigMap
+        name: "*-datagrid-cabundle"
+        jsonPointers:
+        - /data

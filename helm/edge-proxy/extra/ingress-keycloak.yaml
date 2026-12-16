@@ -1,0 +1,65 @@
+# Ingress para Keycloak — 50/50 con sticky session por cookie.
+#
+# El sticky session es CRÍTICO para Keycloak independiente por sitio:
+# sin él, un usuario puede ser redirigido a un sitio diferente en cada petición,
+# lo que invalida la sesión (el token fue emitido por el Keycloak del otro sitio).
+#
+# La cookie SERVERID que inserta HAProxy identifica qué backend atendió la petición.
+# Duración de la cookie: 0 (session cookie) → se borra al cerrar el browser.
+# Para sesiones persistentes: agregar Max-Age a la cookie config.
+#
+# TLS:
+# - Termina en HAProxy (el cliente ve el certificado del proxy).
+# - HAProxy se conecta a la Route de OCP vía HTTPS (reencrypt o edge en la Route).
+# - Certificado del proxy: Secret haproxy-tls-secret (bootstrap manual).
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-ingress
+  namespace: edge-proxy
+  annotations:
+    kubernetes.io/ingress.class: haproxy
+    # Sticky session por cookie (Keycloak independiente por sitio)
+    haproxy.org/load-balance: "roundrobin"
+    haproxy.org/cookie-persistence: "SERVERID"
+    # Health check HTTP activo a /health/ready
+    haproxy.org/check: "enabled"
+    haproxy.org/check-http: "GET /health/ready"
+    # Rise/fall: 2 chequeos OK para volver al pool, 3 fallos para sacar
+    haproxy.org/check-interval: "5s"
+    haproxy.org/server-state-timeout: "15s"
+    # TLS hacia el backend (Route de OCP)
+    haproxy.org/ssl-passthrough: "false"
+    haproxy.org/backend-protocol: "https"
+    # Preservar IP de origen
+    haproxy.org/forwarded-for: "enabled"
+    # Timeout
+    haproxy.org/timeout-server: "30s"
+    haproxy.org/timeout-connect: "5s"
+spec:
+  ingressClassName: haproxy
+  tls:
+  - hosts:
+    - keycloak.hub-c.example.com  # TODO: hostname real del proxy
+    secretName: haproxy-tls-secret
+  rules:
+  # Regla única con ambos backends — HAProxy balancea entre ellos con los pesos
+  # definidos en las anotaciones de los Services (haproxy.org/server-weight: "50")
+  - host: keycloak.hub-c.example.com  # TODO
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak-site-a
+            port:
+              number: 443
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak-site-b
+            port:
+              number: 443

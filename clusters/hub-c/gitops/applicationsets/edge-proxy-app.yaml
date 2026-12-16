@@ -1,0 +1,49 @@
+# Application (no ApplicationSet) para el edge proxy en hub-c.
+# Usa multi-source: chart community de haproxytech + recursos extra (ExternalName Services,
+# TCP ConfigMap) desde este mismo repo.
+#
+# ⚠ haproxytech/haproxy-ingress NO está soportado por Red Hat.
+#
+# Sync wave 4: despliega después de Data Grid y RHBK (que son waves 2 y 3).
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: edge-proxy
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: default
+  sources:
+  # Fuente 1: chart community (haproxytech/haproxy-ingress)
+  - repoURL: https://haproxytech.github.io/helm-charts
+    chart: haproxy-ingress
+    targetRevision: "1.36.x"  # TODO: fijar versión exacta verificada
+    helm:
+      valueFiles:
+      - $values/helm/edge-proxy/values.yaml
+  # Fuente 2: values.yaml y recursos extra desde Git (referenciado por $values arriba)
+  - repoURL: https://github.com/maximilianoPizarro/datagrid-ha
+    targetRevision: main
+    ref: values
+  # Fuente 3: recursos adicionales (ExternalName Services, ConfigMap TCP)
+  - repoURL: https://github.com/maximilianoPizarro/datagrid-ha
+    targetRevision: main
+    path: helm/edge-proxy/extra
+  destination:
+    server: https://kubernetes.default.svc  # local-cluster = hub-c
+    namespace: edge-proxy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+  ignoreDifferences:
+  - group: ""
+    kind: ConfigMap
+    name: haproxy-controller-leader
+    jsonPointers:
+    - /data

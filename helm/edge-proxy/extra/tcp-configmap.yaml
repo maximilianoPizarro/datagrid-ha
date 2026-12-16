@@ -1,0 +1,30 @@
+# ConfigMap para TCP services en HAProxy Ingress Controller.
+# El controller lo lee vía --tcp-services-configmap=edge-proxy/haproxy-tcp-services.
+#
+# Formato de cada entrada:
+#   "<puerto-local>": "<namespace/service>:<service-port>[:ssl]"
+#
+# Hot Rod (11222):
+#   El tráfico TCP entrante en el NodePort 30222 (mapeado al 11222 del Service del controller)
+#   se enruta al backend "datagrid-hotrod-combined" configurado con ambos sitios.
+#
+# NOTA: el HAProxy Ingress Controller de haproxytech maneja el TCP service
+# como un backend HAProxy nativo con los dos Services (ExternalName) en modo round-robin.
+# Los health checks TCP se activan con la anotación haproxy.org/check=enabled en los Services.
+#
+# Para configuración avanzada de HAProxy (ssl en backend, SNI, check ssl), usar
+# la anotación haproxy.org/backend-config-snippet en los Services de ExternalName.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: haproxy-tcp-services
+  namespace: edge-proxy
+data:
+  # Puerto 11222: Hot Rod TCP
+  # Rutea a ambos Services (site-a y site-b) con round-robin.
+  # El controlador debe soportar múltiples Services por puerto; si no, usar un
+  # Ingress TCPIngress con 2 paths o configurar via backend-config-snippet.
+  "11222": "edge-proxy/datagrid-hotrod-site-a:443:ssl edge-proxy/datagrid-hotrod-site-b:443:ssl"
+  # Nota: la sintaxis exacta depende de la versión del chart. Verificar en:
+  # https://haproxy-ingress.github.io/docs/configuration/keys/#tcp-services

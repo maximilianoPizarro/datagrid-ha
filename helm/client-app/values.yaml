@@ -1,0 +1,162 @@
+# ═══════════════════════════════════════════════════════════════
+# values.yaml — client-app
+# Monolito (Quarkus) con OIDC + Hot Rod.
+# ═══════════════════════════════════════════════════════════════
+
+# ── Imagen ─────────────────────────────────────────────────────
+image:
+  # Quickstart oficial de Infinispan (Quarkus + Hot Rod).
+  # Reemplazar con la imagen real de producción cuando esté lista.
+  # El quickstart demuestra Hot Rod client; requiere agregar OIDC al código de la app.
+  repository: quay.io/infinispan/quarkus-quickstart
+  tag: "latest"  # TODO: fijar tag exacto en producción
+  pullPolicy: IfNotPresent
+
+# ── Despliegue ─────────────────────────────────────────────────
+replicaCount: 2
+
+# Namespace donde se despliega la app (mismo en todos los sitios)
+namespace: client-app
+
+# ── Recursos de la aplicación ──────────────────────────────────
+# Quarkus JVM mode: heap pequeño, arranque < 2 s.
+# Para Quarkus native: bajar memory limit a 256Mi, cpu.limit a 500m.
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+
+jvm:
+  # Solo aplica si la imagen usa JVM (no native).
+  xms: "256m"
+  xmx: "512m"
+
+# ── Anti-affinity ──────────────────────────────────────────────
+# Las réplicas de la app se distribuyen entre nodos (soft entre zonas).
+podAntiAffinity:
+  enabled: true
+  topologyKey: kubernetes.io/hostname
+
+# ── PodDisruptionBudget ────────────────────────────────────────
+pdb:
+  enabled: true
+  minAvailable: 1
+
+# ── OIDC (Keycloak via HAProxy en hub-c) ─────────────────────
+# La app obtiene tokens de Keycloak (issuer único = endpoint del proxy).
+# Desde dentro de cada sitio, la URL de Keycloak va vía HAProxy (inter-cluster).
+oidc:
+  # TODO: reemplazar con el hostname real del proxy en hub-c
+  authServerUrl: "https://keycloak.hub-c.example.com/realms/datagrid"
+  clientId: "client-app"
+  # El client secret se crea en bootstrap (NO va en Git):
+  #   oc create secret generic client-app-oidc-secret -n client-app \
+  #     --from-literal=client-secret=CHANGE_ME
+  clientSecretName: "client-app-oidc-secret"
+  clientSecretKey: "client-secret"
+  # Tipo de aplicación: web-app (Authorization Code) o service (Client Credentials)
+  applicationType: "web-app"
+  # Scopes adicionales solicitados en el token
+  scopes: "openid profile email roles"
+  # TLS: verificar el certificado del servidor Keycloak (HAProxy)
+  tlsVerification: "required"
+  # Path del CA bundle del cluster (OpenShift inyecta el CA en el pod con la anotación)
+  caBundlePath: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+
+# ── Data Grid — Hot Rod (conexión directa al cluster del sitio) ─
+# La app se despliega en site-a y site-b junto a su cluster DG local.
+# Usar intelligence=TOPOLOGY_AWARE para acceder al owner del dato directamente.
+# (Diferente del cliente externo que usa BASIC via HAProxy.)
+infinispan:
+  # Dirección del servicio DG dentro del mismo cluster OCP.
+  # El Operator crea el Service con nombre <infinispan-cr-name>:11222.
+  serverList: "datagrid-cluster.datagrid.svc.cluster.local:11222"
+  clientIntelligence: "TOPOLOGY_AWARE"
+  # Credenciales — el Secret debe existir en el namespace client-app:
+  #   oc create secret generic client-app-dg-secret -n client-app \
+  #     --from-literal=username=developer \
+  #     --from-literal=password=CHANGE_ME
+  credentialsSecretName: "client-app-dg-secret"
+  usernameKey: "username"
+  passwordKey: "password"
+  # TLS hacia Data Grid (Service CA del cluster)
+  useSsl: true
+  # El CA del Service CA se obtiene del ConfigMap service-ca en openshift-config-managed.
+  # La anotación service.beta.openshift.io/inject-cabundle inyecta el CA en un ConfigMap.
+  # Ver templates/configmap.yaml → cabundle-configmap.
+  trustStorePath: "/etc/datagrid-tls/service-ca.crt"
+  trustStoreType: "PEM"
+  # Cache names que usa la aplicación
+  caches:
+    sessions: "sessions"
+    oidcTokens: "oidc-tokens"
+    # Nombre del cache de la aplicación (crear el Cache CR correspondiente si no existe)
+    appCache: "app-cache"
+
+# ── Exposición de la app ───────────────────────────────────────
+service:
+  type: ClusterIP
+  port: 8080
+  httpsPort: 8443
+
+route:
+  enabled: true
+  # La app se expone vía Route en cada sitio. HAProxy del hub puede enrutar a estas Routes
+  # si se agrega como backend adicional (similar a Keycloak y Data Grid REST).
+  # TODO: reemplazar con el suffix real del sitio
+  host: "client-app.apps.site-a.example.com"   # sobreescribir en overlay
+  termination: "reencrypt"   # TLS: OCP termina en el router y re-establece TLS al pod
+  insecureEdgeTerminationPolicy: "Redirect"
+  # Preservar IP de origen (HAProxy del hub pasa X-Forwarded-For)
+  annotations:
+    haproxy.router.openshift.io/timeout: "60s"
+    haproxy.router.openshift.io/rewrite-target: "/"
+
+# ── Health checks de la app ────────────────────────────────────
+# Quarkus expone /q/health/live y /q/health/ready por defecto.
+# Spring Boot Actuator: /actuator/health/liveness y /actuator/health/readiness.
+probes:
+  liveness:
+    path: "/q/health/live"   # TODO: ajustar según el runtime
+    port: 8080
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    path: "/q/health/ready"
+    port: 8080
+    initialDelaySeconds: 15
+    periodSeconds: 5
+    failureThreshold: 3
+
+# ── Monitoring ────────────────────────────────────────────────
+metrics:
+  enabled: true
+  path: "/q/metrics"   # Quarkus; Spring Boot: /actuator/prometheus
+  port: 8080
+  serviceMonitor:
+    enabled: true
+
+# ── Configuración adicional de la aplicación ──────────────────
+# Se expone como ConfigMap montado en /deployments/config/application.properties
+# (Quarkus lo lee automáticamente si está en el classpath o config dir).
+appConfig:
+  # Logging
+  "quarkus.log.level": "INFO"
+  "quarkus.log.category.\"com.myorg\".level": "DEBUG"
+  # HTTP
+  "quarkus.http.port": "8080"
+  "quarkus.http.ssl-port": "8443"
+  # OIDC — las URLs se inyectan via env vars; aquí van parámetros de comportamiento
+  "quarkus.oidc.authentication.cookie-path": "/"
+  "quarkus.oidc.token.refresh-expired": "true"
+  "quarkus.oidc.token.refresh-token-time-skew": "10"
+  # Data Grid — parámetros de comportamiento
+  "quarkus.infinispan-client.connection-timeout": "5000"
+  "quarkus.infinispan-client.socket-timeout": "30000"
+  "quarkus.infinispan-client.max-retries": "3"
+  # Si la app usa near-cache (cache local en el pod para lecturas frecuentes):
+  "quarkus.infinispan-client.near-cache-max-entries": "1000"

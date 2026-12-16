@@ -1,0 +1,12 @@
+*.secret.yaml
+secrets/
+.env
+*.key
+*.pem
+*.p12
+# helm pull cache
+charts/
+# rendered output
+rendered/
+# local overrides
+*.local.yaml

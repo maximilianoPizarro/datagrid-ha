@@ -1,0 +1,52 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: edge-proxy
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+---
+# Permitir tráfico externo al NodePort del controller (desde cualquier origen)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-external-to-haproxy
+  namespace: edge-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: haproxy-ingress
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 30080
+      protocol: TCP
+    - port: 30443
+      protocol: TCP
+    - port: 30222
+      protocol: TCP
+---
+# Prometheus scrape de métricas HAProxy
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-haproxy-metrics
+  namespace: edge-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: haproxy-ingress
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: openshift-monitoring
+    ports:
+    - port: 9101
+      protocol: TCP

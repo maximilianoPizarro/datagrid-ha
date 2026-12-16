@@ -1,0 +1,16 @@
+apiVersion: policy.open-cluster-management.io/v1
+kind: PlacementBinding
+metadata:
+  name: bind-install-operators
+  namespace: acm-policies
+placementRef:
+  name: active-datagrid-sites
+  kind: Placement
+  apiVersion: cluster.open-cluster-management.io/v1beta1
+subjects:
+- name: install-datagrid-rhbk-operators
+  kind: Policy
+  apiVersion: policy.open-cluster-management.io/v1
+- name: datagrid-rhbk-policyset
+  kind: PolicySet
+  apiVersion: policy.open-cluster-management.io/v1beta1

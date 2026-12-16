@@ -1,0 +1,33 @@
+# ManagedCluster resources — se crean en el hub (hub-c) después de que los spokes
+# completan el join al ACM hub.
+# Referencia: https://access.redhat.com/documentation/en-us/red_hat_advanced_cluster_management_for_kubernetes/2.11
+---
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: site-a   # TODO: reemplazar con el nombre real del cluster
+  labels:
+    cluster.open-cluster-management.io/clusterset: datagrid-sites
+    environment: production
+    role: active
+    site: site-a
+    # Usado por el edge proxy para resolver el peso de tráfico de este sitio.
+    # Cambiar a "0" para drenar el sitio sin quitarlo del ClusterSet.
+    traffic-weight: "50"
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60
+---
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: site-b   # TODO: reemplazar con el nombre real del cluster
+  labels:
+    cluster.open-cluster-management.io/clusterset: datagrid-sites
+    environment: production
+    role: active
+    site: site-b
+    traffic-weight: "50"
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60

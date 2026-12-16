@@ -1,0 +1,152 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "client-app.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "client-app.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "client-app.selectorLabels" . | nindent 8 }}
+      annotations:
+        # Fuerza redeploy si cambia el ConfigMap de config
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "client-app.fullname" . }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # ── Anti-affinity ──────────────────────────────────────────
+      {{- if .Values.podAntiAffinity.enabled }}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                {{- include "client-app.selectorLabels" . | nindent 16 }}
+            topologyKey: {{ .Values.podAntiAffinity.topologyKey }}
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  {{- include "client-app.selectorLabels" . | nindent 18 }}
+              topologyKey: topology.kubernetes.io/zone
+      {{- end }}
+
+      containers:
+      - name: client-app
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+
+        ports:
+        - name: http
+          containerPort: {{ .Values.service.port }}
+          protocol: TCP
+        - name: https
+          containerPort: {{ .Values.service.httpsPort }}
+          protocol: TCP
+
+        # ── Variables de entorno ──────────────────────────────────
+        env:
+        # JVM heap (si es imagen JVM, no native)
+        - name: JAVA_OPTS_APPEND
+          value: "-Xms{{ .Values.jvm.xms }} -Xmx{{ .Values.jvm.xmx }} -XX:+UseG1GC"
+
+        # OIDC — env vars leídas por Quarkus (también por Spring Boot con adaptación)
+        - name: QUARKUS_OIDC_AUTH_SERVER_URL
+          value: "{{ .Values.oidc.authServerUrl }}"
+        - name: QUARKUS_OIDC_CLIENT_ID
+          value: "{{ .Values.oidc.clientId }}"
+        - name: QUARKUS_OIDC_CREDENTIALS_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.oidc.clientSecretName }}
+              key: {{ .Values.oidc.clientSecretKey }}
+
+        # Data Grid — credenciales desde Secret de bootstrap
+        - name: QUARKUS_INFINISPAN_CLIENT_AUTH_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.infinispan.credentialsSecretName }}
+              key: {{ .Values.infinispan.usernameKey }}
+        - name: QUARKUS_INFINISPAN_CLIENT_AUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.infinispan.credentialsSecretName }}
+              key: {{ .Values.infinispan.passwordKey }}
+
+        # Rutas del truststore (montado como ConfigMap → CA bundle)
+        - name: QUARKUS_INFINISPAN_CLIENT_TRUST_STORE
+          value: "{{ .Values.infinispan.trustStorePath }}"
+        - name: QUARKUS_INFINISPAN_CLIENT_TRUST_STORE_TYPE
+          value: "{{ .Values.infinispan.trustStoreType }}"
+
+        # ── ConfigMap montado como archivo properties ─────────────
+        envFrom: []
+
+        # ── Volúmenes ─────────────────────────────────────────────
+        volumeMounts:
+        # application.properties de la app (config no sensible)
+        - name: app-config
+          mountPath: /deployments/config
+          readOnly: true
+        # CA bundle del Service CA (inyectado por OCP automáticamente)
+        - name: datagrid-ca
+          mountPath: /etc/datagrid-tls
+          readOnly: true
+
+        # ── Health checks ─────────────────────────────────────────
+        livenessProbe:
+          httpGet:
+            path: {{ .Values.probes.liveness.path }}
+            port: {{ .Values.probes.liveness.port }}
+            scheme: HTTP
+          initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+
+        readinessProbe:
+          httpGet:
+            path: {{ .Values.probes.readiness.path }}
+            port: {{ .Values.probes.readiness.port }}
+            scheme: HTTP
+          initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+
+        # ── Recursos ──────────────────────────────────────────────
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+
+      volumes:
+      - name: app-config
+        configMap:
+          name: {{ include "client-app.fullname" . }}-config
+      - name: datagrid-ca
+        configMap:
+          name: {{ include "client-app.fullname" . }}-datagrid-cabundle
+          # OCP inyecta la clave "service-ca.crt" automáticamente
+          items:
+          - key: service-ca.crt
+            path: service-ca.crt
