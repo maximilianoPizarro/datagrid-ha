@@ -53,38 +53,7 @@ spec:
     ports:
     - port: {{ .Values.service.port }}
       protocol: TCP
----
-# Egress: la app necesita salir a:
-#   - Data Grid (puerto 11222) en el namespace datagrid
-#   - Keycloak (puerto 443) a través del edge proxy del hub (inter-cluster)
-# El egress por defecto en OCP está permitido salvo que se configure EgressNetworkPolicy.
-# Si se quiere egress restrictivo, descomentar y ajustar:
-#
-# apiVersion: networking.k8s.io/v1
-# kind: NetworkPolicy
-# metadata:
-#   name: allow-egress-datagrid-keycloak
-#   namespace: {{ .Values.namespace }}
-# spec:
-#   podSelector:
-#     matchLabels:
-#       {{- include "client-app.selectorLabels" . | nindent 6 }}
-#   policyTypes:
-#   - Egress
-#   egress:
-#   # Hot Rod → Data Grid local
-#   - to:
-#     - namespaceSelector:
-#         matchLabels:
-#           kubernetes.io/metadata.name: datagrid
-#     ports:
-#     - port: 11222
-#       protocol: TCP
-#   # OIDC → Keycloak vía router (puerto 443)
-#   - to:
-#     - namespaceSelector:
-#         matchLabels:
-#           network.openshift.io/policy-group: ingress
-#     ports:
-#     - port: 443
-#       protocol: TCP
+{{/*
+Egress restrictivo (opcional): Hot Rod :11222 → ns datagrid; OIDC :443 → router.
+No usar {{- include -}} dentro de líneas "# ..." — Helm igual ejecuta la acción.
+*/}}
