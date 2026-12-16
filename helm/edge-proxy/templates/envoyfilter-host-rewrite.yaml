@@ -1,0 +1,22 @@
+# Hostname backendRefs keep the original Host (hub FQDN). Spoke OCP Routes
+# require their own hostname → 503. auto_host_rewrite uses the upstream DNS name.
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: {{ .Values.gateway.name }}-auto-host-rewrite
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+spec:
+  workloadSelector:
+    labels:
+      gateway.networking.k8s.io/gateway-name: {{ .Values.gateway.name }}
+  configPatches:
+  - applyTo: HTTP_ROUTE
+    match:
+      context: GATEWAY
+    patch:
+      operation: MERGE
+      value:
+        route:
+          auto_host_rewrite: true
