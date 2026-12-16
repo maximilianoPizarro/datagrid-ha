@@ -21,20 +21,21 @@ data:
     quarkus.oidc.token.refresh-expired=true
 
     # ── Hot Rod / Data Grid ──────────────────────────────────────
-    quarkus.infinispan-client.server-list={{ .Values.infinispan.serverList }}
+    quarkus.infinispan-client.hosts={{ .Values.infinispan.serverList }}
     quarkus.infinispan-client.client-intelligence={{ .Values.infinispan.clientIntelligence }}
-    quarkus.infinispan-client.use-ssl={{ .Values.infinispan.useSsl }}
     quarkus.infinispan-client.trust-store={{ .Values.infinispan.trustStorePath }}
     quarkus.infinispan-client.trust-store-type={{ .Values.infinispan.trustStoreType }}
+    quarkus.infinispan-client.sni-host-name={{ (splitList ":" .Values.infinispan.serverList | first) }}
+    quarkus.infinispan-client.ssl-host-name-validation=true
     quarkus.infinispan-client.connection-timeout=5000
     quarkus.infinispan-client.socket-timeout=30000
     quarkus.infinispan-client.max-retries=3
-    quarkus.infinispan-client.near-cache-max-entries=1000
+    quarkus.infinispan-client.near-cache-max-entries=0
 
-    # Cache names usados por la aplicación
+    app.site={{ .Values.config.site }}
+    app.hub-suffix={{ include "client-app.configValue" (list . "hub-route-suffix") }}
     app.cache.sessions={{ .Values.infinispan.caches.sessions }}
     app.cache.oidc-tokens={{ .Values.infinispan.caches.oidcTokens }}
-    app.cache.app={{ .Values.infinispan.caches.appCache }}
 
     # ── Parámetros adicionales de la app ─────────────────────────
     {{- range $key, $value := .Values.appConfig }}
