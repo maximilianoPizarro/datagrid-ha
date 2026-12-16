@@ -15,8 +15,8 @@ config:
     hub-route-suffix: "apps.hub-c.example.com"
     site-a-route-suffix: "apps.site-a.example.com"
     site-b-route-suffix: "apps.site-b.example.com"
-    postgres-host-site-a: "postgres.keycloak.svc.cluster.local"
-    postgres-host-site-b: "postgres.keycloak.svc.cluster.local"
+    postgres-host-site-a: "postgres.postgres.svc.cluster.local"
+    postgres-host-site-b: "postgres.postgres.svc.cluster.local"
 
 subscription:
   channel: stable-v26

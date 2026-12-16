@@ -25,6 +25,7 @@ stringData:
   site-b-route-suffix: "apps.site-b.example.com"
   site-a-cluster-name: "site-a"
   site-b-cluster-name: "site-b"
-  # Postgres in-cluster (Service DNS). Ajustar nombre/namespace del Service real.
-  postgres-host-site-a: "postgres.keycloak.svc.cluster.local"
-  postgres-host-site-b: "postgres.keycloak.svc.cluster.local"
+  # Postgres in-cluster. Namespace fijo conocido: "postgres"
+  # Service name: postgres → postgres.postgres.svc.cluster.local
+  postgres-host-site-a: "postgres.postgres.svc.cluster.local"
+  postgres-host-site-b: "postgres.postgres.svc.cluster.local"

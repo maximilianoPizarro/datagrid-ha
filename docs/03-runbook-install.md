@@ -15,7 +15,7 @@ Paso 3 — oc apply -f applicationset-instance.yaml
 ## Prerequisitos
 
 - Tres clusters OCP 4.22 con contexts `hub-c` / `site-a-context` / `site-b-context`
-- **PostgreSQL alcanzable por sitio** (hosts en el Secret, keys `postgres-host-site-*`)
+- **PostgreSQL por sitio** en namespace conocido `postgres` (Service `postgres` → `postgres.postgres.svc.cluster.local`)
 - DNS de los hostnames de Route de site-a/b **resoluble desde los pods del router de hub-c**
 - `helm`, `oc`, `argocd` CLI
 
@@ -38,7 +38,7 @@ cp config/datagrid-ha-config.yaml config/datagrid-ha-config.local.yaml
 | `hub-route-suffix` | `apps.hub-c.example.com` |
 | `site-a-route-suffix` / `site-b-route-suffix` | `apps.site-a.example.com` |
 | `site-a-cluster-name` / `site-b-cluster-name` | nombres ManagedCluster ACM |
-| `postgres-host-site-a` / `postgres-host-site-b` | Service DNS in-cluster, ej. `postgres.keycloak.svc.cluster.local` |
+| `postgres-host-site-a` / `postgres-host-site-b` | `postgres.postgres.svc.cluster.local` (ns conocido: `postgres`) |
 
 Aplicar **en los tres clusters** (el Secret debe existir **antes** del sync de Argo):
 
