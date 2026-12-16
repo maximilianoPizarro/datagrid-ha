@@ -40,7 +40,8 @@ spec:
   additionalOptions:
   - name: cache
     value: ispn
-  # RHBK 26: default jdbc-ping (no cache-stack=kubernetes — dns_query vacío)
+  - name: cache-stack
+    value: jdbc-ping
   - name: proxy-headers
     value: xforwarded
   features:

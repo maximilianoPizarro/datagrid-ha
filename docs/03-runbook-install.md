@@ -54,7 +54,23 @@ Los charts pueden componer hostnames con Helm `lookup` sobre ese Secret
 cluster, así que en GitOps hay que poner `config.useDevDefaults: true` y los
 mismos valores en `config.devDefaults` de cada chart (alineados al Secret).
 
-### 1b. Passwords (siguen en values)
+### 1b. GitOps hostnames (Argo no hace `lookup`)
+
+Antes del Paso 3, alinear `config.useDevDefaults: true` y `config.devDefaults`
+en los charts con el Secret (el repo-server de Argo no resuelve Helm `lookup`).
+
+En el hub, el Application Controller necesita poder gestionar cluster-scoped
+resources (ACM) y crear namespaces/Routes — en lab:
+
+```bash
+oc adm policy add-cluster-role-to-user cluster-admin \
+  -z openshift-gitops-argocd-application-controller -n openshift-gitops
+```
+
+RHBK: crear Secret TLS `keycloak-tls` en ns `keycloak` de cada sitio (cert
+self-signed de lab o serving-cert) **antes** de que el Keycloak CR arranque HTTPS.
+
+### 1c. Passwords (siguen en values)
 
 Reemplazar `CHANGE_ME_*` en:
 
@@ -66,7 +82,7 @@ Reemplazar `CHANGE_ME_*` en:
 grep -r "CHANGE_ME" --include="*.yaml" helm/ | grep -v "^Binary"
 ```
 
-### 1c. API servers Argo (después del Paso 2c)
+### 1d. API servers Argo (después del Paso 2c)
 
 `applicationset-instance.yaml` → `REPLACE_ME_SITE_*_SERVER` (no van en el Secret).
 
