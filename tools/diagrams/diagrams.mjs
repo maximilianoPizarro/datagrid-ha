@@ -209,7 +209,8 @@ function architecture(A, t) {
       lx: forkX,
       ly: (gwOut.y + b.routerIn.y) / 2,
     }),
-    // Both Keycloaks keep their sessions in the hub store over Hot Rod.
+    // Both Keycloaks keep their sessions in the hub store over Hot Rod, through the
+    // kc-cache passthrough Route on 443 (Routes expose only 443).
     arrow({ d: `M ${kcX},${a.kc.y + a.kc.h + 2} L ${kcX},${sessCard.y - 3}`, weight: 'thin' }),
     arrow({ d: `M ${kcX},${b.kc.y - 2} L ${kcX},${sessCard.y + sessCard.h + 3}`, weight: 'thin' }),
     ...a.arrows,
@@ -291,7 +292,7 @@ export const STRINGS = {
       state: 'Persistence · monitoring',
       sessions: 'hub-c · Keycloak sessions',
       experimental: 'experimental',
-      sessionsRole: 'Hot Rod 11222',
+      sessionsRole: 'Hot Rod · Route 443',
       failover: 'Failover',
       legend: 'Legend',
       githubRole: 'Helm charts',

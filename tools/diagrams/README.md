@@ -45,7 +45,7 @@ Every label maps to the repo, so update the figure in the same change as the cha
 | `HTTP 8080`, `HTTPS 8443`, `REST 11222` | `helm/client-app`, `helm/rhbk`, Infinispan `expose` Route |
 | `JGroups 7800`, `metrics 11223` | `helm/datagrid/templates/pdb-networkpolicy.yaml` |
 | `owners = 2`, cache names | `helm/datagrid/templates/caches.yaml` |
-| `kc-sessions`, `Hot Rod 11222` | `helm/datagrid/values-hub-sessions.yaml`, `helm/rhbk/values.yaml` → `remoteCache` |
+| `kc-sessions`, `Hot Rod · Route 443` | `helm/datagrid/values-hub-sessions.yaml` (`expose` Route `kc-cache`), `helm/rhbk/values.yaml` → `remoteCache.port` |
 | `5 ApplicationSets` | `applicationset-instance.yaml` |
 
 To translate, add `STRINGS.es.architecture` with the same keys; the renderer then writes
