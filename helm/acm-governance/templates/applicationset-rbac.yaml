@@ -1,0 +1,22 @@
+# Allow ApplicationSet controller to read PlacementDecisions (clusterDecisionResource).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: datagrid-ha-applicationset-placement
+rules:
+- apiGroups: ["cluster.open-cluster-management.io"]
+  resources: ["placementdecisions", "placements"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: datagrid-ha-applicationset-placement
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: datagrid-ha-applicationset-placement
+subjects:
+- kind: ServiceAccount
+  name: openshift-gitops-applicationset-controller
+  namespace: {{ .Values.gitopsNamespace }}

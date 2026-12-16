@@ -5,15 +5,13 @@
 #
 # ANTES de aplicar:
 #   1. Paso 1: oc apply -f config/datagrid-ha-config.local.yaml en hub + sites
-#   2. Registrar site-a y site-b en Argo CD (ver docs/03-runbook-install.md)
-#   3. Reemplazar REPLACE_ME_SITE_A_SERVER y REPLACE_ME_SITE_B_SERVER abajo
-#      (API servers de Argo — no vienen del Secret de hostnames).
-#
-# Patrón: mismo que https://github.com/maximilianoPizarro/connectivity-link
+#   2. Registrar site-a y site-b en Argo CD (Paso 2c) + ACM import (Paso 2d)
+#   3. Placement active-datagrid-sites (lo crea acm-governance) debe seleccionar
+#      site-a/site-b — la consola ACM exige clusterDecisionResource para
+#      pintar "Multiple Clusters" en verde.
 # ═══════════════════════════════════════════════════════════════
 
 # ── Componentes del hub-c ─────────────────────────────────────
-# (despliegan en el cluster local donde corre Argo CD)
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -60,8 +58,8 @@ spec:
         - RespectIgnoreDifferences=true
 
 # ── Componentes de site-a y site-b ───────────────────────────
-# server: URL del API server del cluster, registrada en Argo CD.
-# helm.valueFiles: values.yaml (defaults) + values-{{.site}}.yaml (override por sitio)
+# matrix: Placement (ACM) × componentes. Destino = {{.server}} / nombre Argo = {{.name}}
+# (PlacementDecision.clusterName debe coincidir con secrets Argo site-a / site-b).
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -71,69 +69,36 @@ metadata:
 spec:
   goTemplate: true
   generators:
-  - list:
-      elements:
-      # ── site-a ──────────────────────────────────────────────
-      - name: site-shared-site-a
-        namespace: site-shared
-        path: helm/site-shared
-        site: site-a
-        sync_wave: "2"
-        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
-
-      - name: datagrid-site-a
-        namespace: datagrid
-        path: helm/datagrid
-        site: site-a
-        sync_wave: "2"
-        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
-
-      - name: rhbk-site-a
-        namespace: keycloak
-        path: helm/rhbk
-        site: site-a
-        sync_wave: "3"
-        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
-
-      - name: client-app-site-a
-        namespace: client-app
-        path: helm/client-app
-        site: site-a
-        sync_wave: "5"
-        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
-
-      # ── site-b ──────────────────────────────────────────────
-      - name: site-shared-site-b
-        namespace: site-shared
-        path: helm/site-shared
-        site: site-b
-        sync_wave: "2"
-        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
-
-      - name: datagrid-site-b
-        namespace: datagrid
-        path: helm/datagrid
-        site: site-b
-        sync_wave: "2"
-        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
-
-      - name: rhbk-site-b
-        namespace: keycloak
-        path: helm/rhbk
-        site: site-b
-        sync_wave: "3"
-        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
-
-      - name: client-app-site-b
-        namespace: client-app
-        path: helm/client-app
-        site: site-b
-        sync_wave: "5"
-        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
-
+  - matrix:
+      generators:
+      - clusterDecisionResource:
+          configMapRef: acm-placement
+          labelSelector:
+            matchLabels:
+              cluster.open-cluster-management.io/placement: active-datagrid-sites
+          requeueAfterSeconds: 180
+      - list:
+          elements:
+          - component: site-shared
+            namespace: site-shared
+            path: helm/site-shared
+            sync_wave: "2"
+          - component: datagrid
+            namespace: datagrid
+            path: helm/datagrid
+            sync_wave: "2"
+          - component: rhbk
+            namespace: keycloak
+            path: helm/rhbk
+            sync_wave: "3"
+          - component: client-app
+            namespace: client-app
+            path: helm/client-app
+            sync_wave: "5"
   template:
     metadata:
-      name: '{{.name}}'
+      # ej: datagrid-site-a  (component + ManagedCluster/Argo name)
+      name: '{{.component}}-{{.name}}'
       annotations:
         argocd.argoproj.io/sync-wave: '{{.sync_wave}}'
     spec:
@@ -145,7 +110,7 @@ spec:
         helm:
           valueFiles:
           - values.yaml
-          - 'values-{{.site}}.yaml'   # ej: values-site-a.yaml → 1 línea de override
+          - 'values-{{.name}}.yaml'   # values-site-a.yaml
       destination:
         server: '{{.server}}'
         namespace: '{{.namespace}}'
@@ -166,14 +131,12 @@ spec:
         - /metadata/annotations
       - group: k8s.keycloak.org
         kind: KeycloakRealmImport
-        # El Operator limpia initialPassword después de aplicar → evitar diff permanente
         jqPathExpressions:
         - ".spec.realm.users[].initialPassword"
       - group: k8s.keycloak.org
         kind: Keycloak
         jsonPointers:
         - /status
-      # OCP Service CA injecta service-ca.crt en el ConfigMap cabundle
       - group: ""
         kind: ConfigMap
         jqPathExpressions:

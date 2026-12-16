@@ -1,0 +1,12 @@
+# Duck-type ConfigMap for Argo ApplicationSet clusterDecisionResource generator.
+# Required for ACM console "Multiple Clusters" topology (and Placement-driven AppSets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acm-placement
+  namespace: {{ .Values.gitopsNamespace }}
+data:
+  apiVersion: cluster.open-cluster-management.io/v1beta1
+  kind: placementdecisions
+  statusListKey: decisions
+  matchKey: clusterName

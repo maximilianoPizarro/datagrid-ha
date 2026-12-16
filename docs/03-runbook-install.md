@@ -284,13 +284,13 @@ completo del spoke) en lugar de `token` + `server`.
 
 ## Paso 3 — Aplicar el ApplicationSet (1 comando)
 
-`applicationset-instance.yaml` usa generadores **list** (URLs de Argo), no
-`clusterDecisionResource` / Placement. El chart `acm-governance` igual crea el
-Placement `active-datagrid-sites` (ns `openshift-gitops` y `acm-policies`) para
-la consola ACM. Si ves *"placement referenced in the ApplicationSet is not
-found"*, suele ser la UI de ACM sobre AppSets list — el sync de Argo no depende
-de ese Placement; verificá `oc get placement -A` → `active-datagrid-sites`
-`Succeeded` con 2 clusters.
+`datagrid-ha-sites` usa **matrix** = Placement `active-datagrid-sites`
+(`clusterDecisionResource`) × lista de componentes. Así la topología ACM pinta
+**Multiple Clusters** en verde. Prerrequisitos: ConfigMap `acm-placement`,
+GitOpsCluster, RBAC del ApplicationSet controller (chart `acm-governance`) y
+nombres Argo `site-a`/`site-b` = `ManagedCluster` / PlacementDecision.
+
+`datagrid-ha-hub` sigue con generador **list** (solo hub local).
 
 ```bash
 oc apply -f applicationset-instance.yaml

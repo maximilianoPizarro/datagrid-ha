@@ -1,0 +1,15 @@
+# Wires ACM Placement → Argo CD cluster registration / console topology.
+apiVersion: apps.open-cluster-management.io/v1beta1
+kind: GitOpsCluster
+metadata:
+  name: datagrid-ha-gitops
+  namespace: {{ .Values.gitopsNamespace }}
+spec:
+  argoServer:
+    cluster: local-cluster
+    argoNamespace: {{ .Values.gitopsNamespace }}
+  placementRef:
+    apiVersion: cluster.open-cluster-management.io/v1beta1
+    kind: Placement
+    name: active-datagrid-sites
+    namespace: {{ .Values.gitopsNamespace }}
