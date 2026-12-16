@@ -13,7 +13,8 @@ image:
   pullPolicy: IfNotPresent
 
 # ── Despliegue ─────────────────────────────────────────────────
-replicaCount: 2
+# 0 hasta tener imagen pública/pullable (quay.io/infinispan/quarkus-quickstart es private).
+replicaCount: 0
 
 # Namespace donde se despliega la app (mismo en todos los sitios)
 namespace: client-app
