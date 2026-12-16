@@ -15,6 +15,17 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 | 5 | [Plan de pruebas de HA](docs/05-ha-test-plan.md) |
 | 6 | [Riesgos, límites de soporte y checklist día 2](docs/06-risks-day2.md) |
 
+## Instalación rápida
+
+```bash
+# 1. Editar values (hostnames, passwords)
+# 2. Bootstrap ACM + GitOps + registrar clusters (ver docs/03-runbook-install.md)
+# 3. Desplegar todo:
+oc apply -f applicationset-instance.yaml
+```
+
+Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/maximilianoPizarro/connectivity-link)
+
 ## Árbol del repositorio
 
 ```

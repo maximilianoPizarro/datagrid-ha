@@ -1,0 +1,163 @@
+# ═══════════════════════════════════════════════════════════════
+# applicationset-instance.yaml
+# Punto de entrada único — aplicar UNA VEZ después del bootstrap:
+#   oc apply -f applicationset-instance.yaml
+#
+# ANTES de aplicar:
+#   1. Registrar site-a y site-b en Argo CD (ver docs/03-runbook-install.md)
+#   2. Obtener las URLs reales de los servidores:
+#      oc -n openshift-gitops get secrets \
+#        -l argocd.argoproj.io/secret-type=cluster \
+#        -o jsonpath='{range .items[*]}{.data.server | @base64d}{"\n"}{end}'
+#   3. Reemplazar REPLACE_ME_SITE_A_SERVER y REPLACE_ME_SITE_B_SERVER abajo.
+#
+# Patrón: mismo que https://github.com/maximilianoPizarro/connectivity-link
+# ═══════════════════════════════════════════════════════════════
+
+# ── Componentes del hub-c ─────────────────────────────────────
+# (despliegan en el cluster local donde corre Argo CD)
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid-ha-hub
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+  - list:
+      elements:
+      - name: acm-governance
+        namespace: acm-policies
+        path: helm/acm-governance
+        sync_wave: "1"
+      - name: edge-proxy
+        namespace: edge-proxy
+        path: helm/edge-proxy
+        sync_wave: "4"
+  template:
+    metadata:
+      name: '{{.name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: '{{.sync_wave}}'
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
+        targetRevision: main
+        path: '{{.path}}'
+        helm:
+          valueFiles:
+          - values.yaml
+      destination:
+        server: 'https://kubernetes.default.svc'
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+        - CreateNamespace=true
+        - SkipDryRunOnMissingResource=true
+        - RespectIgnoreDifferences=true
+
+# ── Componentes de site-a y site-b ───────────────────────────
+# server: URL del API server del cluster, registrada en Argo CD.
+# helm.valueFiles: values.yaml (defaults) + values-{{.site}}.yaml (override por sitio)
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid-ha-sites
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+  - list:
+      elements:
+      # ── site-a ──────────────────────────────────────────────
+      - name: datagrid-site-a
+        namespace: datagrid
+        path: helm/datagrid
+        site: site-a
+        sync_wave: "2"
+        # TODO: reemplazar con la URL real del API server de site-a
+        # Obtener con: oc -n openshift-gitops get secrets -l argocd.argoproj.io/secret-type=cluster ...
+        server: "REPLACE_ME_SITE_A_SERVER"   # ej: https://api.site-a.example.com:6443
+
+      - name: rhbk-site-a
+        namespace: keycloak
+        path: helm/rhbk
+        site: site-a
+        sync_wave: "3"
+        server: "REPLACE_ME_SITE_A_SERVER"
+
+      - name: client-app-site-a
+        namespace: client-app
+        path: helm/client-app
+        site: site-a
+        sync_wave: "5"
+        server: "REPLACE_ME_SITE_A_SERVER"
+
+      # ── site-b ──────────────────────────────────────────────
+      - name: datagrid-site-b
+        namespace: datagrid
+        path: helm/datagrid
+        site: site-b
+        sync_wave: "2"
+        server: "REPLACE_ME_SITE_B_SERVER"   # ej: https://api.site-b.example.com:6443
+
+      - name: rhbk-site-b
+        namespace: keycloak
+        path: helm/rhbk
+        site: site-b
+        sync_wave: "3"
+        server: "REPLACE_ME_SITE_B_SERVER"
+
+      - name: client-app-site-b
+        namespace: client-app
+        path: helm/client-app
+        site: site-b
+        sync_wave: "5"
+        server: "REPLACE_ME_SITE_B_SERVER"
+
+  template:
+    metadata:
+      name: '{{.name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: '{{.sync_wave}}'
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
+        targetRevision: main
+        path: '{{.path}}'
+        helm:
+          valueFiles:
+          - values.yaml
+          - 'values-{{.site}}.yaml'   # ej: values-site-a.yaml → 1 línea de override
+      destination:
+        server: '{{.server}}'
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+        - CreateNamespace=true
+        - SkipDryRunOnMissingResource=true
+        - RespectIgnoreDifferences=true
+      ignoreDifferences:
+      - group: infinispan.org
+        kind: Infinispan
+        jsonPointers:
+        - /status
+      - group: k8s.keycloak.org
+        kind: KeycloakRealmImport
+        # El Operator limpia initialPassword después de aplicar → evitar diff permanente
+        jqPathExpressions:
+        - ".spec.realm.users[].initialPassword"
+      - group: k8s.keycloak.org
+        kind: Keycloak
+        jsonPointers:
+        - /status
