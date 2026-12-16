@@ -3,12 +3,13 @@
 # Monolito (Quarkus) con OIDC + Hot Rod.
 # ═══════════════════════════════════════════════════════════════
 
-# Lab landing nginx. false → Quarkus (BuildConfig ImageStream).
+# Lab landing nginx. false → Quarkus.
 landing:
   enabled: false
 
+# Optional in-cluster BuildConfig (disabled: use published Quay image).
 build:
-  enabled: true
+  enabled: false
   git:
     uri: "https://github.com/maximilianoPizarro/datagrid-ha.git"
     ref: "main"
@@ -17,10 +18,9 @@ build:
 
 # ── Imagen ─────────────────────────────────────────────────────
 image:
-  # OpenShift internal registry ImageStream (built on each spoke).
-  repository: image-registry.openshift-image-registry.svc:5000/client-app/client-app
-  tag: "latest"
-  pullPolicy: Always
+  repository: quay.io/maximilianopizarro/quarkus-demo
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
 
 # ── Despliegue ─────────────────────────────────────────────────
 replicaCount: 2
