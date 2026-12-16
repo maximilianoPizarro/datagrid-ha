@@ -50,10 +50,12 @@ caches:
     maxCount: 400000
     lifespan: 3600000     # 1 h
     maxIdle: 1800000      # 30 min
+    encoding: "application/x-java-object"
   oidcTokens:
     maxCount: 100000
     lifespan: 300000      # 5 min (= accessTokenLifespan de Keycloak)
     maxIdle: 240000       # must be < lifespan (ISPN000705)
+    encoding: "application/x-java-object"
 
 # ── Credenciales (CHANGE_ME antes de commit en producción) ────
 # Para producción: cifrar con Sealed Secrets o usar ESO.

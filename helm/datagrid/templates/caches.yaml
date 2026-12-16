@@ -18,7 +18,7 @@ spec:
   name: {{ $name }}
   template: |
     <distributed-cache name="{{ $name }}" owners="2" mode="SYNC" statistics="true" remote-timeout="5000">
-      <encoding media-type="application/x-protostream"/>
+      <encoding media-type="{{ $cfg.encoding | default "application/x-protostream" }}"/>
       <expiration lifespan="{{ printf "%.0f" ($cfg.lifespan | float64) }}"
                   max-idle="{{ printf "%.0f" ($cfg.maxIdle | float64) }}"
                   interval="60000"/>

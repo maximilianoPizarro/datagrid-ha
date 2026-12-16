@@ -51,34 +51,42 @@ caches:
     maxCount: 100000
     lifespan: 3600000
     maxIdle: 1800000
+    encoding: "application/x-protostream"
   clientSessions:
     maxCount: 100000
     lifespan: 3600000
     maxIdle: 1800000
+    encoding: "application/x-protostream"
   offlineSessions:
     maxCount: 50000
     lifespan: 2592000000
     maxIdle: 2592000000
+    encoding: "application/x-protostream"
   offlineClientSessions:
     maxCount: 50000
     lifespan: 2592000000
     maxIdle: 2592000000
+    encoding: "application/x-protostream"
   authenticationSessions:
     maxCount: 50000
     lifespan: 300000
     maxIdle: 300000
+    encoding: "application/x-protostream"
   actionTokens:
     maxCount: 50000
     lifespan: 300000
     maxIdle: 300000
+    encoding: "application/x-protostream"
   loginFailures:
     maxCount: 100000
     lifespan: 900000
     maxIdle: 900000
+    encoding: "application/x-protostream"
   work:
     maxCount: 10000
     lifespan: -1
     maxIdle: -1
+    encoding: "application/x-protostream"
 
 
 pdb:

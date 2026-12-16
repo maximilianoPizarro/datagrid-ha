@@ -101,7 +101,7 @@ infinispan:
   # Cache names que usa la aplicación
   caches:
     sessions: "sessions"
-    oidcTokens: "oidc-tokens"
+    oidcTokens: "oidcTokens"
     # Nombre del cache de la aplicación (crear el Cache CR correspondiente si no existe)
     appCache: "app-cache"
 
