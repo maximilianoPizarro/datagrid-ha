@@ -8,9 +8,9 @@
 | Componente | Versión | Canal OLM | CatalogSource | Fuente |
 |------------|---------|-----------|---------------|--------|
 | OpenShift Container Platform | **4.22.6** | — | — | [Release notes OCP 4.22](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/release_notes/ocp-4-22-release-notes) |
-| ACM (Advanced Cluster Management) | **2.15** | `release-2.15` | `redhat-operators` | [ACM 2.15 Support Matrix](https://access.redhat.com/articles/7133095) |
-| OpenShift GitOps (Argo CD) | **TODO** ⚠ | `gitops-X.Y` | `redhat-operators` | `oc get packagemanifest gitops-operator` |
-| **Data Grid Operator** | **8.6** | **`8.6.x`** | `redhat-operators` | [DG 8.6 Operator Guide](https://docs.redhat.com/en/documentation/red_hat_data_grid/8.6/html/data_grid_operator_guide/installation) |
+| ACM (Advanced Cluster Management) | **2.17** (lab) | `release-2.17` | `redhat-operators` | Verificar canal: `oc get packagemanifest advanced-cluster-management` |
+| OpenShift GitOps (Argo CD) | **1.22** | `latest` / `gitops-1.22` | `redhat-operators` | Packagemanifest: **`openshift-gitops-operator`** |
+| **Data Grid Operator** | **8.6** (vía `stable`) | **`stable`** | `redhat-operators` | En OCP 4.22 no hay canal `8.6.x`; `stable` → CSV 8.6.x |
 | **RHBK Operator (Keycloak)** | **26.6** | **`stable-v26`** | `redhat-operators` | [RHBK 26.6 Operator Guide](https://docs.redhat.com/en/documentation/red_hat_build_of_keycloak/26.6/html-single/operator_guide/index) |
 | MetalLB Operator | 4.22.x (ligado a OCP) | `stable` | `redhat-operators` | — |
 | cert-manager Operator for RHOCP | TODO ⚠ | `stable-v1` | `redhat-operators` | `oc get packagemanifest openshift-cert-manager-operator` |

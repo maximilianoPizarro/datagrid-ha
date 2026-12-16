@@ -1,11 +1,12 @@
 namespace: open-cluster-management
 
 subscription:
-  channel: release-2.15
+  channel: release-2.17
   installPlanApproval: Manual
 
 hub:
-  availabilityConfig: High
+  # Basic = lab/OpenTLC (menos réplicas). High = producción.
+  availabilityConfig: Basic
   disableHubSelfManagement: false
   # false = fase 1 (Subscription only). true = fase 2 (después de CSV Succeeded)
   createMultiClusterHub: false

@@ -86,7 +86,7 @@ oc login https://api.MI-HUB.example.com:6443
 helm install acm-bootstrap helm/acm-bootstrap/ \
   --create-namespace -n open-cluster-management
 
-# Aprobar InstallPlan (Manual)
+# Aprobar InstallPlan ACM (Manual)
 sleep 30 && PLAN=$(oc -n open-cluster-management get installplan -o name | head -1) \
   && oc -n open-cluster-management patch "$PLAN" --type merge -p '{"spec":{"approved":true}}'
 
@@ -95,22 +95,37 @@ oc -n open-cluster-management wait csv --all \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=15m
 
 # Fase 2 — crear MultiClusterHub ahora que el CRD existe
+# Lab/OpenTLC: availabilityConfig=Basic (default del chart). Producción: High.
 helm upgrade acm-bootstrap helm/acm-bootstrap/ \
   -n open-cluster-management \
   --set hub.createMultiClusterHub=true
 
+# Tras crear el MCH, OLM crea Subscription de multicluster-engine (también Manual).
+# Si el MCH queda en Installing con mensaje installPlan MCE, aprobar:
+#   oc -n multicluster-engine get installplan
+#   oc -n multicluster-engine patch <installplan> --type merge -p '{"spec":{"approved":true}}'
+sleep 60
+for NS in open-cluster-management multicluster-engine; do
+  for PLAN in $(oc -n "$NS" get installplan -o name 2>/dev/null); do
+    oc -n "$NS" patch "$PLAN" --type merge -p '{"spec":{"approved":true}}' 2>/dev/null || true
+  done
+done
+
+# En sandboxes OpenTLC puede tardar 10–20 min (pull de imágenes).
 oc -n open-cluster-management wait multiclusterhub/multiclusterhub \
-  --for=jsonpath='{.status.phase}'=Running --timeout=20m
+  --for=jsonpath='{.status.phase}'=Running --timeout=25m
 ```
+
 
 ### 2b. Instalar OpenShift GitOps en hub-c
 
 ```bash
 # Verificar canal disponible en OCP 4.22
-oc get packagemanifest gitops-operator -n openshift-marketplace \
-  -o jsonpath='{range .status.channels[*]}{.name}{"\n"}{end}'
+# Packagemanifest: openshift-gitops-operator (no "gitops-operator")
+oc get packagemanifest openshift-gitops-operator -n openshift-marketplace \
+  -o jsonpath='default={.status.defaultChannel}{"\n"}{range .status.channels[*]}{.name}{"\n"}{end}'
 
-# Instalar (reemplazar <canal> con el resultado de arriba, ej: gitops-1.19)
+# Canal típico en OCP 4.22: latest o gitops-1.22
 oc apply -f - <<EOF
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
@@ -118,13 +133,14 @@ metadata:
   name: openshift-gitops-operator
   namespace: openshift-operators
 spec:
-  channel: <canal>
+  channel: latest
   name: openshift-gitops-operator
   source: redhat-operators
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
 EOF
 ```
+
 
 ### 2c. Registrar site-a y site-b en Argo CD
 
