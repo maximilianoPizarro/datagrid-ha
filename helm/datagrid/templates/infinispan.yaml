@@ -66,5 +66,3 @@ spec:
       {{- end }}
   {{- end }}
   upgradeType: HotRodRolling
-  autoscale:
-    disabled: true

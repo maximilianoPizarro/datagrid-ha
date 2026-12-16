@@ -19,7 +19,10 @@ metadata:
   name: deny-all-ingress
   namespace: {{ .Values.namespace }}
 spec:
-  podSelector: {}
+  # Solo pods del cluster Infinispan — no el operator (webhooks OLM).
+  podSelector:
+    matchLabels:
+      clusterName: {{ .Values.clusterName }}
   policyTypes:
   - Ingress
 ---
