@@ -1,4 +1,7 @@
-# Runbook — Cambio de Pesos de Tráfico
+# Runbook — Cambio de Pesos de Tráfico (activo / pasivo)
+
+> **Apagar un sitio** = poner su weight en `0` (deja de recibir tráfico).  
+> Los workloads y `helm/site-shared` (ConfigMap/PVC) **siguen** en el sitio; no hay borrado ni sync de datos de PVC.
 
 ## Pesos actuales: 50/50
 

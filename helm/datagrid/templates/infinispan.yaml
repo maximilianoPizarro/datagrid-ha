@@ -38,7 +38,7 @@ spec:
     type: DataGrid
   expose:
     type: Route
-    host: {{ .Values.expose.host }}
+    host: {{ include "datagrid.exposeHost" . | quote }}
     annotations:
       haproxy.router.openshift.io/timeout: {{ .Values.expose.routeTimeout | quote }}
   logging:

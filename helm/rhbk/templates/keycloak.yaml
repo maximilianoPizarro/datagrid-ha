@@ -10,8 +10,8 @@ metadata:
 spec:
   instances: {{ .Values.instances }}
   hostname:
-    hostname: {{ .Values.hostname.proxy }}
-    admin: {{ .Values.hostname.admin }}
+    hostname: {{ include "rhbk.hubProxyHost" . | quote }}
+    admin: {{ include "rhbk.hubAdminHost" . | quote }}
     strict: true
     strictBackchannelHttps: true
   http:
@@ -21,7 +21,7 @@ spec:
     enabled: false
   db:
     vendor: postgres
-    host: {{ .Values.db.host }}
+    host: {{ include "rhbk.dbHost" . | quote }}
     database: {{ .Values.db.database }}
     port: {{ .Values.db.port }}
     usernameSecret:

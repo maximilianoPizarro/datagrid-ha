@@ -24,7 +24,7 @@ metadata:
     # Preservar IP de origen (X-Forwarded-For hacia backends)
     haproxy.router.openshift.io/ip_whitelist: ""
 spec:
-  host: {{ .Values.proxy.keycloak }}
+  host: {{ printf "keycloak.%s" (include "edge-proxy.configValue" (list . "hub-route-suffix")) | quote }}
   to:
     kind: Service
     name: keycloak-site-a
@@ -54,7 +54,7 @@ metadata:
     haproxy.router.openshift.io/balance: {{ .Values.routing.datagridRest.balance | quote }}
     haproxy.router.openshift.io/timeout: {{ .Values.routing.datagridRest.timeout | quote }}
 spec:
-  host: {{ .Values.proxy.datagridRest }}
+  host: {{ printf "datagrid.%s" (include "edge-proxy.configValue" (list . "hub-route-suffix")) | quote }}
   to:
     kind: Service
     name: datagrid-site-a
@@ -84,7 +84,7 @@ metadata:
     haproxy.router.openshift.io/balance: {{ .Values.routing.clientApp.balance | quote }}
     haproxy.router.openshift.io/timeout: {{ .Values.routing.clientApp.timeout | quote }}
 spec:
-  host: {{ .Values.proxy.clientApp }}
+  host: {{ printf "app.%s" (include "edge-proxy.configValue" (list . "hub-route-suffix")) | quote }}
   to:
     kind: Service
     name: clientapp-site-a

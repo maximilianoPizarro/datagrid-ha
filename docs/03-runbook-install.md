@@ -3,9 +3,9 @@
 ## Resumen en 3 pasos
 
 ```
-Paso 1 — Editar values (5 min)        → hostnames, passwords, DB hosts
-Paso 2 — Bootstrap (ACM + GitOps)     → hub-c + registrar clusters en Argo CD
-Paso 3 — oc apply -f applicationset-instance.yaml   → Argo CD despliega todo
+Paso 1 — Secret de config + passwords  → 1 Secret en 3 clusters + CHANGE_ME_*
+Paso 2 — Bootstrap (ACM + GitOps)      → hub-c + registrar clusters en Argo CD
+Paso 3 — oc apply -f applicationset-instance.yaml
 ```
 
 **Entrypoint GitOps único:** `applicationset-instance.yaml`.
@@ -15,45 +15,57 @@ Paso 3 — oc apply -f applicationset-instance.yaml   → Argo CD despliega todo
 ## Prerequisitos
 
 - Tres clusters OCP 4.22 con contexts `hub-c` / `site-a-context` / `site-b-context`
-- **PostgreSQL alcanzable por sitio** (hosts que irán en `helm/rhbk/values-site-*.yaml`)
-- DNS de los hostnames de Route de site-a/b **resoluble desde los pods del router de hub-c** (edge-proxy usa ExternalName → Routes de spoke)
-- `helm`, `oc`, y (para Opción B) `argocd` CLI
+- **PostgreSQL alcanzable por sitio** (hosts en el Secret, keys `postgres-host-site-*`)
+- DNS de los hostnames de Route de site-a/b **resoluble desde los pods del router de hub-c**
+- `helm`, `oc`, `argocd` CLI
 
 ---
 
-## Paso 1 — Editar los values
+## Paso 1 — Config Secret + credenciales
 
-Reemplazar todos los `REPLACE_ME_*` y `CHANGE_ME_*` en estos archivos:
+### 1a. Hostnames / sitios / DB (un solo archivo)
 
-| Archivo | Qué editar |
-|---------|-----------|
-| `helm/acm-governance/values.yaml` | Nombres reales de los ManagedClusters |
-| `helm/edge-proxy/values.yaml` | Hostnames del proxy (hub) y backends (site-a/b) |
-| `helm/datagrid/values.yaml` | Passwords de Data Grid |
-| `helm/datagrid/values-site-a.yaml` | `expose.host` → Route suffix de site-a |
-| `helm/datagrid/values-site-b.yaml` | `expose.host` → Route suffix de site-b |
-| `helm/rhbk/values.yaml` | `hostname.proxy`, `hostname.admin`, password DB, secrets OIDC |
-| `helm/rhbk/values-site-a.yaml` | `db.host` + `expose.host` (Route Keycloak en site-a) |
-| `helm/rhbk/values-site-b.yaml` | `db.host` + `expose.host` (Route Keycloak en site-b) |
-| `helm/client-app/values.yaml` | `oidc.authServerUrl` (issuer del hub) |
-| `helm/client-app/values-site-a.yaml` | `route.host` → hostname app en site-a |
-| `helm/client-app/values-site-b.yaml` | `route.host` → hostname app en site-b |
-| `applicationset-instance.yaml` | `REPLACE_ME_SITE_A_SERVER` y `REPLACE_ME_SITE_B_SERVER` |
+Editar `config/datagrid-ha-config.secret.yaml` (`stringData`):
 
-**Alineación de passwords:** `CHANGE_ME_CLIENTAPP_PASSWORD` debe ser el mismo en:
+| Key | Ejemplo |
+|-----|---------|
+| `hub-route-suffix` | `apps.hub-c.example.com` |
+| `site-a-route-suffix` / `site-b-route-suffix` | `apps.site-a.example.com` |
+| `site-a-cluster-name` / `site-b-cluster-name` | nombres ManagedCluster ACM |
+| `postgres-host-site-a` / `postgres-host-site-b` | hosts Postgres |
 
-- `helm/datagrid/values.yaml` → `credentials.clientApp`
-- `helm/client-app/templates/secrets.yaml` (placeholder) / valor real del secret Hot Rod
+Aplicar **en los tres clusters** (el Secret debe existir **antes** del sync de Argo):
 
 ```bash
-# Verificar que no queden placeholders
-grep -r "REPLACE_ME\|CHANGE_ME" --include="*.yaml" . | grep -v "^Binary"
+for CTX in hub-c site-a-context site-b-context; do
+  oc --context=$CTX apply -f config/datagrid-ha-config.secret.yaml
+  oc --context=$CTX -n datagrid-ha-system get secret datagrid-ha-config
+done
 ```
 
-Hacer push:
+Los charts componen hostnames con Helm `lookup` sobre ese Secret.
+
+### 1b. Passwords (siguen en values)
+
+Reemplazar `CHANGE_ME_*` en:
+
+- `helm/datagrid/values.yaml` (incl. `credentials.clientApp`)
+- `helm/rhbk/values.yaml` (DB + OIDC client secrets)
+- `helm/client-app/templates/secrets.yaml` — misma password Hot Rod que DG `clientApp`
+
 ```bash
-git add -A && git commit -m "config: set real values" && git push origin main
+grep -r "CHANGE_ME" --include="*.yaml" helm/ | grep -v "^Binary"
 ```
+
+### 1c. API servers Argo (después del Paso 2c)
+
+`applicationset-instance.yaml` → `REPLACE_ME_SITE_*_SERVER` (no van en el Secret).
+
+```bash
+git add -A && git commit -m "config: set install secret and credentials" && git push origin main
+```
+
+**Activo/pasivo:** no se apaga el sitio aquí — usar pesos `0`/`100` en `helm/edge-proxy/values.yaml` ([docs/04-runbook-weights.md](04-runbook-weights.md)). ConfigMaps/PVCs de `helm/site-shared` quedan en ambos sitios (specs iguales; **sin** sync de datos de PVC).
 
 ---
 
@@ -139,10 +151,10 @@ las waves dentro de un mismo chart Helm sí ordenan recursos):
 | Wave (meta) | Qué | Dónde |
 |-------------|-----|-------|
 | 1 | `acm-governance` (ManagedClusters, ClusterSet) | hub-c |
-| 2 | `datagrid-site-a`, `datagrid-site-b` | site-a, site-b |
-| 3 | `rhbk-site-a`, `rhbk-site-b` | site-a, site-b |
+| 2 | `site-shared-*`, `datagrid-site-*` | site-a, site-b |
+| 3 | `rhbk-site-*` | site-a, site-b |
 | 4 | `edge-proxy` (OCP Routes 50/50) | hub-c |
-| 5 | `client-app-site-a`, `client-app-site-b` | site-a, site-b |
+| 5 | `client-app-site-*` | site-a, site-b |
 
 ```bash
 # Monitorear el despliegue

@@ -1,32 +1,36 @@
 # ═══════════════════════════════════════════════════════════════
 # values.yaml — rhbk
-# EDITAR: hostname.proxy, db.host y credentials antes del deploy.
-# db.host se sobreescribe en values-site-a.yaml / values-site-b.yaml
+# Hostnames / db.host: Secret datagrid-ha-config (lookup).
+# EDITAR: credentials y realm client secrets (CHANGE_ME_*).
 # ═══════════════════════════════════════════════════════════════
 
 namespace: keycloak
 
+config:
+  secretName: datagrid-ha-config
+  secretNamespace: datagrid-ha-system
+  site: ""   # set in values-site-*.yaml
+  useDevDefaults: false
+  devDefaults:
+    hub-route-suffix: "apps.hub-c.example.com"
+    site-a-route-suffix: "apps.site-a.example.com"
+    site-b-route-suffix: "apps.site-b.example.com"
+    postgres-host-site-a: "postgres.site-a.example.com"
+    postgres-host-site-b: "postgres.site-b.example.com"
+
 subscription:
   channel: stable-v26
-  installPlanApproval: Manual   # CRÍTICO: evita upgrade no intencional del pod KC
+  installPlanApproval: Manual
 
 instances: 2
 
-# ── Hostname ──────────────────────────────────────────────────
-# proxy: hostname del edge proxy en hub-c (issuer único para todos los tokens OIDC)
-# admin: hostname de la consola de admin (puede ser diferente)
-hostname:
-  proxy: "keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX"        # ej: keycloak.apps.hub-c.example.com
-  admin: "keycloak-admin.REPLACE_ME_HUB_ROUTE_SUFFIX"  # ej: keycloak-admin.apps.hub-c.example.com
-
-# ── Base de datos ─────────────────────────────────────────────
-# host: sobreescribir en values-site-a.yaml / values-site-b.yaml
 db:
-  host: "REPLACE_ME_POSTGRES_HOST"   # ej: postgres.site-a.example.com
   database: keycloak
   port: 5432
 
-# ── Recursos ──────────────────────────────────────────────────
+expose:
+  tlsTermination: reencrypt
+
 resources:
   requests:
     cpu: "500m"
@@ -35,33 +39,17 @@ resources:
     cpu: "2000m"
     memory: "2Gi"
 
-# ── Credenciales DB ───────────────────────────────────────────
 credentials:
   db:
     username: "keycloak"
     password: "CHANGE_ME_KEYCLOAK_DB_PASSWORD"
 
-# ── Realm "datagrid" — clients y secrets ─────────────────────
 realm:
   clients:
     datagridHotrod:
       secret: "CHANGE_ME_DG_HOTROD_SECRET"
     clientApp:
       secret: "CHANGE_ME_CLIENT_APP_SECRET"
-      # Hostnames de las Routes de la app cliente en cada sitio
-      redirectUris:
-      - "https://app.REPLACE_ME_HUB_ROUTE_SUFFIX/*"
-      - "https://app.REPLACE_ME_SITE_A_ROUTE_SUFFIX/*"
-      - "https://app.REPLACE_ME_SITE_B_ROUTE_SUFFIX/*"
-      - "http://localhost:8080/*"   # solo dev local
 
-# ── Exposición en el spoke (para edge-proxy ExternalName) ─────
-# hostname.proxy sigue siendo el issuer del hub; esta Route es el
-# hostname local que resuelve el router de hub-c vía DNS.
-expose:
-  host: "keycloak.REPLACE_ME_SITE_ROUTE_SUFFIX"   # override en values-site-*.yaml
-  tlsTermination: reencrypt
-
-# ── PDB ───────────────────────────────────────────────────────
 pdb:
   minAvailable: 1

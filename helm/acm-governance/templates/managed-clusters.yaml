@@ -1,16 +1,28 @@
-{{- range .Values.clusters }}
 ---
 apiVersion: cluster.open-cluster-management.io/v1
 kind: ManagedCluster
 metadata:
-  name: {{ .name }}
+  name: {{ include "acm-governance.configValue" (list . "site-a-cluster-name") | quote }}
   labels:
-    cluster.open-cluster-management.io/clusterset: {{ $.Values.clusterSet.name }}
+    cluster.open-cluster-management.io/clusterset: {{ .Values.clusterSet.name }}
     environment: production
     role: active
-    site: {{ .site }}
-    traffic-weight: {{ .trafficWeight | quote }}
+    site: site-a
+    traffic-weight: {{ .Values.siteA.trafficWeight | quote }}
 spec:
   hubAcceptsClient: true
   leaseDurationSeconds: 60
-{{- end }}
+---
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: {{ include "acm-governance.configValue" (list . "site-b-cluster-name") | quote }}
+  labels:
+    cluster.open-cluster-management.io/clusterset: {{ .Values.clusterSet.name }}
+    environment: production
+    role: active
+    site: site-b
+    traffic-weight: {{ .Values.siteB.trafficWeight | quote }}
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60

@@ -14,7 +14,7 @@ metadata:
   annotations:
     {{- toYaml .Values.route.annotations | nindent 4 }}
 spec:
-  host: {{ .Values.route.host }}   # sobreescribir en el overlay de cada sitio
+  host: {{ include "client-app.routeHost" . | quote }}
   to:
     kind: Service
     name: {{ include "client-app.fullname" . }}

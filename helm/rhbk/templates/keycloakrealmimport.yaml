@@ -49,9 +49,10 @@ spec:
       directAccessGrantsEnabled: false
       protocol: openid-connect
       redirectUris:
-        {{- range .Values.realm.clients.clientApp.redirectUris }}
-      - {{ . | quote }}
-        {{- end }}
+      - {{ printf "https://app.%s/*" (include "rhbk.configValue" (list . "hub-route-suffix")) | quote }}
+      - {{ printf "https://app.%s/*" (include "rhbk.configValue" (list . "site-a-route-suffix")) | quote }}
+      - {{ printf "https://app.%s/*" (include "rhbk.configValue" (list . "site-b-route-suffix")) | quote }}
+      - "http://localhost:8080/*"
       webOrigins:
       - "+"
       attributes:

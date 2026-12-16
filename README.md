@@ -18,13 +18,16 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 ## Instalación rápida
 
 ```bash
-# 1. Editar values (hostnames, passwords, DB)
-# 2. Bootstrap ACM + GitOps + registrar clusters (ver docs/03-runbook-install.md)
+# 1. Editar config/datagrid-ha-config.secret.yaml → oc apply en hub + sites
+#    + CHANGE_ME passwords en helm/*/values
+# 2. Bootstrap ACM + GitOps + registrar clusters (docs/03-runbook-install.md)
 # 3. Desplegar todo:
 oc apply -f applicationset-instance.yaml
 ```
 
-**Único entrypoint GitOps:** `applicationset-instance.yaml`.
+**Único entrypoint GitOps:** `applicationset-instance.yaml`.  
+**Paso 1 hostnames:** Secret `datagrid-ha-config` (Helm `lookup`).  
+**Activo/pasivo:** pesos en `helm/edge-proxy/values.yaml`.
 
 Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/maximilianoPizarro/connectivity-link)
 
@@ -33,13 +36,15 @@ Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/max
 ```
 datagrid-ha/
 ├── applicationset-instance.yaml   # ÚNICO entrypoint GitOps
+├── config/                        # Secret de hostnames / sitios / DB hosts
 ├── helm/
 │   ├── acm-bootstrap/
 │   ├── acm-governance/
 │   ├── datagrid/
 │   ├── rhbk/
 │   ├── edge-proxy/                # OCP Routes + ExternalName (Router nativo)
-│   └── client-app/
+│   ├── client-app/
+│   └── site-shared/               # ConfigMap/PVC idénticos en ambos sitios
 └── docs/
 ```
 

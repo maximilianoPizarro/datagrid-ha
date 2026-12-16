@@ -75,7 +75,7 @@ spec:
 
         # OIDC — env vars leídas por Quarkus (también por Spring Boot con adaptación)
         - name: QUARKUS_OIDC_AUTH_SERVER_URL
-          value: "{{ .Values.oidc.authServerUrl }}"
+          value: {{ include "client-app.authServerUrl" . | quote }}
         - name: QUARKUS_OIDC_CLIENT_ID
           value: "{{ .Values.oidc.clientId }}"
         - name: QUARKUS_OIDC_CREDENTIALS_SECRET

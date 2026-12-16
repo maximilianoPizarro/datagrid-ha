@@ -4,12 +4,10 @@
 #   oc apply -f applicationset-instance.yaml
 #
 # ANTES de aplicar:
-#   1. Registrar site-a y site-b en Argo CD (ver docs/03-runbook-install.md)
-#   2. Obtener las URLs reales de los servidores:
-#      oc -n openshift-gitops get secrets \
-#        -l argocd.argoproj.io/secret-type=cluster \
-#        -o jsonpath='{range .items[*]}{.data.server | @base64d}{"\n"}{end}'
-#   3. Reemplazar REPLACE_ME_SITE_A_SERVER y REPLACE_ME_SITE_B_SERVER abajo.
+#   1. Paso 1: oc apply -f config/datagrid-ha-config.secret.yaml en hub + sites
+#   2. Registrar site-a y site-b en Argo CD (ver docs/03-runbook-install.md)
+#   3. Reemplazar REPLACE_ME_SITE_A_SERVER y REPLACE_ME_SITE_B_SERVER abajo
+#      (API servers de Argo — no vienen del Secret de hostnames).
 #
 # Patrón: mismo que https://github.com/maximilianoPizarro/connectivity-link
 # ═══════════════════════════════════════════════════════════════
@@ -76,13 +74,18 @@ spec:
   - list:
       elements:
       # ── site-a ──────────────────────────────────────────────
+      - name: site-shared-site-a
+        namespace: site-shared
+        path: helm/site-shared
+        site: site-a
+        sync_wave: "2"
+        server: "REPLACE_ME_SITE_A_SERVER"
+
       - name: datagrid-site-a
         namespace: datagrid
         path: helm/datagrid
         site: site-a
         sync_wave: "2"
-        # TODO: reemplazar con la URL real del API server de site-a
-        # Obtener con: oc -n openshift-gitops get secrets -l argocd.argoproj.io/secret-type=cluster ...
         server: "REPLACE_ME_SITE_A_SERVER"   # ej: https://api.site-a.example.com:6443
 
       - name: rhbk-site-a
@@ -100,6 +103,13 @@ spec:
         server: "REPLACE_ME_SITE_A_SERVER"
 
       # ── site-b ──────────────────────────────────────────────
+      - name: site-shared-site-b
+        namespace: site-shared
+        path: helm/site-shared
+        site: site-b
+        sync_wave: "2"
+        server: "REPLACE_ME_SITE_B_SERVER"
+
       - name: datagrid-site-b
         namespace: datagrid
         path: helm/datagrid

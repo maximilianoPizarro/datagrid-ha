@@ -1,0 +1,20 @@
+# Recursos compartidos (mismo spec en ambos sitios).
+# Activo/pasivo = pesos del edge; estos objetos siguen existiendo en standby.
+# PVC: storage local por cluster — NO replica datos entre sitios.
+
+namespace: site-shared
+
+configMap:
+  enabled: true
+  name: site-shared-config
+  data:
+    app.mode: "active-passive-ready"
+    note: "Add keys here; both sites get the same ConfigMap"
+
+pvc:
+  enabled: true
+  name: site-shared-data
+  accessModes:
+  - ReadWriteOnce
+  storage: 1Gi
+  # storageClassName: ""   # default del cluster

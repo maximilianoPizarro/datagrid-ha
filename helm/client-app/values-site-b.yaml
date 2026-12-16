@@ -1,2 +1,2 @@
-route:
-  host: "app.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
+config:
+  site: site-b

@@ -38,3 +38,32 @@ Selector labels.
 app.kubernetes.io/name: {{ include "client-app.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "client-app.configValue" -}}
+{{- $root := index . 0 -}}
+{{- $key := index . 1 -}}
+{{- if $root.Values.config.useDevDefaults -}}
+{{- required (printf "config.devDefaults.%s required" $key) (index $root.Values.config.devDefaults $key) -}}
+{{- else -}}
+{{- $ns := $root.Values.config.secretNamespace -}}
+{{- $name := $root.Values.config.secretName -}}
+{{- $s := lookup "v1" "Secret" $ns $name -}}
+{{- if or (not $s) (not $s.data) -}}
+{{- fail (printf "Secret %s/%s not found. Apply config/datagrid-ha-config.secret.yaml on this cluster first." $ns $name) -}}
+{{- end -}}
+{{- $raw := index $s.data $key -}}
+{{- if not $raw -}}
+{{- fail (printf "Secret %s/%s missing key %q" $ns $name $key) -}}
+{{- end -}}
+{{- $raw | b64dec -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "client-app.authServerUrl" -}}
+{{- printf "https://keycloak.%s/realms/datagrid" (include "client-app.configValue" (list . "hub-route-suffix")) -}}
+{{- end -}}
+
+{{- define "client-app.routeHost" -}}
+{{- $suffixKey := printf "%s-route-suffix" .Values.config.site -}}
+{{- printf "app.%s" (include "client-app.configValue" (list . $suffixKey)) -}}
+{{- end -}}

@@ -22,7 +22,7 @@ metadata:
     component: keycloak
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteA.keycloak }}
+  externalName: {{ printf "keycloak.%s" (include "edge-proxy.configValue" (list . "site-a-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP
@@ -38,7 +38,7 @@ metadata:
     component: keycloak
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteB.keycloak }}
+  externalName: {{ printf "keycloak.%s" (include "edge-proxy.configValue" (list . "site-b-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP
@@ -55,7 +55,7 @@ metadata:
     component: datagrid-rest
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteA.datagridRest }}
+  externalName: {{ printf "datagrid.%s" (include "edge-proxy.configValue" (list . "site-a-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP
@@ -71,7 +71,7 @@ metadata:
     component: datagrid-rest
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteB.datagridRest }}
+  externalName: {{ printf "datagrid.%s" (include "edge-proxy.configValue" (list . "site-b-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP
@@ -88,7 +88,7 @@ metadata:
     component: client-app
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteA.clientApp }}
+  externalName: {{ printf "app.%s" (include "edge-proxy.configValue" (list . "site-a-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP
@@ -104,7 +104,7 @@ metadata:
     component: client-app
 spec:
   type: ExternalName
-  externalName: {{ .Values.backends.siteB.clientApp }}
+  externalName: {{ printf "app.%s" (include "edge-proxy.configValue" (list . "site-b-route-suffix")) }}
   ports:
   - port: 443
     protocol: TCP

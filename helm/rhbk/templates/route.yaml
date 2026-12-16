@@ -8,7 +8,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 spec:
-  host: {{ .Values.expose.host | quote }}
+  host: {{ include "rhbk.exposeHost" . | quote }}
   to:
     kind: Service
     name: keycloak-service

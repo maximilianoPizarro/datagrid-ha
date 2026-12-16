@@ -1,67 +1,35 @@
 # ═══════════════════════════════════════════════════════════════
 # values.yaml — edge-proxy
-# ÚNICO archivo a editar para configurar el balanceo de borde.
-# Reemplazar todos los valores REPLACE_ME_* antes del primer deploy.
+# Hostnames: desde Secret datagrid-ha-config (lookup).
+# Pesos activo/pasivo: backends.siteA/B.weight (ver docs/04-runbook-weights.md).
 # ═══════════════════════════════════════════════════════════════
 
 namespace: edge-proxy
 
-# ── Hostnames del proxy (lo que ven los clientes externos) ─────
-# Estos hostnames deben apuntar (vía DNS externo) a la VIP/IP del
-# IngressController del hub-c.
-proxy:
-  keycloak: "keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX"      # ej: keycloak.apps.hub-c.example.com
-  datagridRest: "datagrid.REPLACE_ME_HUB_ROUTE_SUFFIX"  # ej: datagrid.apps.hub-c.example.com
-  clientApp: "app.REPLACE_ME_HUB_ROUTE_SUFFIX"          # ej: app.apps.hub-c.example.com
+config:
+  secretName: datagrid-ha-config
+  secretNamespace: datagrid-ha-system
+  # true solo para helm template / CI sin cluster
+  useDevDefaults: false
+  devDefaults:
+    hub-route-suffix: "apps.hub-c.example.com"
+    site-a-route-suffix: "apps.site-a.example.com"
+    site-b-route-suffix: "apps.site-b.example.com"
 
-# ── Backends: Routes de site-a y site-b ───────────────────────
-# Para cada componente, el hostname de la Route expuesta en cada sitio.
-# OCP Router en hub-c resuelve estos nombres vía ExternalName Service + DNS.
-#
-# NOTA Service Mesh (OSSM/Istio):
-#   Si hub-c tiene OSSM instalado, ExternalName Services presentan problemas
-#   de resolución DNS con el sidecar de Istio.
-#   En ese caso, reemplazar los ExternalName Services con:
-#     - Istio ServiceEntry (en lugar de ExternalName Service)
-#     - Istio VirtualService (en lugar de OCP Route alternateBackends)
-#   Ver bloque comentado en templates/serviceentry-ossm.yaml.
-#
-# Connectivity Link (Kuadrant): usa Envoy Gateway (no Istio) → ExternalName OK.
 backends:
   siteA:
     weight: 50
-    keycloak: "keycloak.REPLACE_ME_SITE_A_ROUTE_SUFFIX"      # ej: keycloak.apps.site-a.example.com
-    datagridRest: "datagrid.REPLACE_ME_SITE_A_ROUTE_SUFFIX"  # ej: datagrid.apps.site-a.example.com
-    clientApp: "app.REPLACE_ME_SITE_A_ROUTE_SUFFIX"          # ej: app.apps.site-a.example.com
   siteB:
     weight: 50
-    keycloak: "keycloak.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
-    datagridRest: "datagrid.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
-    clientApp: "app.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
 
-# ── Hot Rod (puerto 11222) ─────────────────────────────────────
-# La app cliente (client-app) se despliega DENTRO de cada sitio y conecta
-# DIRECTAMENTE al Data Grid local vía Service DNS (sin pasar por hub-c).
-# No se necesita proxy TCP central para Hot Rod en esta arquitectura.
-#
-# Para clientes EXTERNOS que necesiten Hot Rod (casos avanzados):
-#   Opción A: exponer directamente la Route passthrough de cada sitio
-#             y que el cliente configure la lista de servidores por sitio.
-#   Opción B (futuro): Gateway API TCPRoute via Connectivity Link/Kuadrant.
-#     Ver: https://docs.kuadrant.io
 hotrod:
-  enabled: false   # No se usa proxy central para Hot Rod
+  enabled: false
 
-# ── Routing: OCP Route con alternateBackends ───────────────────
-# El OCP Router (HAProxy, Red Hat supported) hace el balanceo 50/50
-# y health checks nativos. No se necesita ningún chart community.
 routing:
-  # balance: source → sticky por IP de origen (recomendado para Keycloak)
-  # balance: roundrobin → sin sticky (para DG REST y client-app)
   keycloak:
-    balance: source      # sticky: mismo usuario siempre al mismo sitio
+    balance: source
     timeout: "60s"
-    tls: reencrypt       # Router termina TLS y re-establece hacia el backend
+    tls: reencrypt
   datagridRest:
     balance: roundrobin
     timeout: "60s"
@@ -70,25 +38,3 @@ routing:
     balance: source
     timeout: "60s"
     tls: reencrypt
-
-# ── Connectivity Link — FUTURO (comentado, no instala nada) ────
-# Cuando se active Red Hat Connectivity Link (Kuadrant), reemplazar
-# las OCP Routes por HTTPRoute (Gateway API) y agregar policies:
-#
-# connectivityLink:
-#   enabled: false
-#   gateway:
-#     name: datagrid-gateway
-#     gatewayClassName: kuadrant   # GatewayClass de Connectivity Link
-#   authPolicy:
-#     # Enforce OIDC en el gateway (descarga la validación del token de la app)
-#     enabled: false
-#     oidcServerUrl: "https://keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX/realms/datagrid"
-#   rateLimitPolicy:
-#     enabled: false
-#     requestsPerUnit: 100
-#     unit: second
-#   dnsPolicy:
-#     enabled: false   # Gestión automática de DNS externo
-#   tlsPolicy:
-#     enabled: false   # Gestión automática de certificados (cert-manager)

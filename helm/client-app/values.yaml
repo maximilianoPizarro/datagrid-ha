@@ -18,6 +18,16 @@ replicaCount: 2
 # Namespace donde se despliega la app (mismo en todos los sitios)
 namespace: client-app
 
+config:
+  secretName: datagrid-ha-config
+  secretNamespace: datagrid-ha-system
+  site: ""   # set in values-site-*.yaml
+  useDevDefaults: false
+  devDefaults:
+    hub-route-suffix: "apps.hub-c.example.com"
+    site-a-route-suffix: "apps.site-a.example.com"
+    site-b-route-suffix: "apps.site-b.example.com"
+
 # ── Recursos de la aplicación ──────────────────────────────────
 # Quarkus JVM mode: heap pequeño, arranque < 2 s.
 # Para Quarkus native: bajar memory limit a 256Mi, cpu.limit a 500m.
@@ -46,11 +56,8 @@ pdb:
   minAvailable: 1
 
 # ── OIDC (Keycloak via edge proxy en hub-c) ──────────────────
-# La app obtiene tokens de Keycloak (issuer único = endpoint del proxy).
-# Debe coincidir con helm/edge-proxy proxy.keycloak y helm/rhbk hostname.proxy.
+# authServerUrl se compone desde Secret hub-route-suffix.
 oidc:
-  # TODO: reemplazar REPLACE_ME_HUB_ROUTE_SUFFIX con el suffix real del hub
-  authServerUrl: "https://keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX/realms/datagrid"
   clientId: "client-app"
   # El client secret se crea en bootstrap (NO va en Git):
   #   oc create secret generic client-app-oidc-secret -n client-app \
@@ -104,13 +111,9 @@ service:
 
 route:
   enabled: true
-  # La app se expone vía Route en cada sitio. HAProxy del hub puede enrutar a estas Routes
-  # si se agrega como backend adicional (similar a Keycloak y Data Grid REST).
-  # TODO: reemplazar con el suffix real del sitio
-  host: "client-app.apps.site-a.example.com"   # sobreescribir en overlay
-  termination: "reencrypt"   # TLS: OCP termina en el router y re-establece TLS al pod
+  # host: desde Secret (app.<site-*-route-suffix>)
+  termination: "reencrypt"
   insecureEdgeTerminationPolicy: "Redirect"
-  # Preservar IP de origen (HAProxy del hub pasa X-Forwarded-For)
   annotations:
     haproxy.router.openshift.io/timeout: "60s"
     haproxy.router.openshift.io/rewrite-target: "/"

@@ -1,11 +1,20 @@
 # ═══════════════════════════════════════════════════════════════
 # values.yaml — datagrid
-# EDITAR: expose.host y credentials.*.password antes del deploy.
-# El resto son defaults razonables para Tier M (m5a.4xlarge).
+# expose.host: desde Secret (config.site → site-*-route-suffix).
+# EDITAR: credentials.*.password (CHANGE_ME_*).
 # ═══════════════════════════════════════════════════════════════
 
 namespace: datagrid
 clusterName: datagrid-cluster
+
+config:
+  secretName: datagrid-ha-config
+  secretNamespace: datagrid-ha-system
+  site: ""   # set in values-site-a.yaml / values-site-b.yaml
+  useDevDefaults: false
+  devDefaults:
+    site-a-route-suffix: "apps.site-a.example.com"
+    site-b-route-suffix: "apps.site-b.example.com"
 
 # ── OLM ───────────────────────────────────────────────────────
 subscription:
@@ -15,9 +24,7 @@ subscription:
 # ── Infinispan ────────────────────────────────────────────────
 replicas: 3
 
-# Route expuesta — sobreescribir en values-site-a.yaml / values-site-b.yaml
 expose:
-  host: "datagrid.REPLACE_ME_ROUTE_SUFFIX"   # ej: datagrid.apps.site-a.example.com
   routeTimeout: "60s"
 
 # ── Sizing (Tier M — m5a.4xlarge) ────────────────────────────
