@@ -108,14 +108,7 @@ oc create ns istio-cni
 # Fase 1 — Subscriptions (CRDs aún no existen)
 helm upgrade --install rhcl-bootstrap helm/rhcl-bootstrap/ -n kuadrant-system
 
-# Aprobar InstallPlans Manual
-oc -n openshift-operators get installplan
-oc -n openshift-operators patch <installplan-servicemeshoperator3> --type merge \
-  -p '{"spec":{"approved":true}}'
-oc -n kuadrant-system get installplan
-oc -n kuadrant-system patch <installplan-rhcl> --type merge \
-  -p '{"spec":{"approved":true}}'
-
+# Automatic: OLM aprueba InstallPlans solo
 oc -n openshift-operators wait csv/servicemeshoperator3.v3.5.1 \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=15m
 oc -n kuadrant-system wait csv --all \
@@ -151,11 +144,7 @@ oc login https://api.MI-HUB.example.com:6443
 helm install acm-bootstrap helm/acm-bootstrap/ \
   --create-namespace -n open-cluster-management
 
-# Aprobar InstallPlan ACM (Manual)
-sleep 30 && PLAN=$(oc -n open-cluster-management get installplan -o name | head -1) \
-  && oc -n open-cluster-management patch "$PLAN" --type merge -p '{"spec":{"approved":true}}'
-
-# Esperar CSV Succeeded (~5-15 min)
+# Esperar CSV Succeeded (~5-15 min; InstallPlan Automatic)
 oc -n open-cluster-management wait csv --all \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=15m
 
@@ -389,26 +378,11 @@ watch oc -n openshift-gitops get application
 
 ---
 
-## Aprobar InstallPlans OLM en site-a y site-b
+## InstallPlans OLM (Automatic)
 
-Data Grid y RHBK tienen `installPlanApproval: Manual` en los charts Helm.
-Aprobar **después** de que existan las Applications de sitio y aparezcan los InstallPlans
-(no inmediatamente tras crear el ApplicationSet):
-
-```bash
-for CTX in site-a-context site-b-context; do
-  for NS in datagrid keycloak; do
-    PLAN=""
-    for i in $(seq 1 60); do
-      PLAN=$(oc --context=$CTX -n $NS get installplan -o name 2>/dev/null | head -1)
-      [ -n "$PLAN" ] && break
-      sleep 10
-    done
-    [ -n "$PLAN" ] && oc --context=$CTX -n $NS patch "$PLAN" \
-      --type merge -p '{"spec":{"approved":true}}'
-  done
-done
-```
+Data Grid, RHBK, ACM bootstrap y RHCL usan `installPlanApproval: Automatic`.
+OLM aprueba e instala CSVs del canal sin paso manual. Revisar upgrades de canal
+en lab/producción si el Operator mueve major/minor.
 
 ---
 

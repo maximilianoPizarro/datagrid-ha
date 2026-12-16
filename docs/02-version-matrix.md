@@ -32,7 +32,7 @@
 
 ## Notas de upgrade
 
-### Data Grid 8.6 (installPlanApproval: Manual)
+### Data Grid 8.6 (installPlanApproval: Automatic)
 ```bash
 # Aprobar el InstallPlan en cada sitio
 for ns in site-a site-b; do
@@ -42,7 +42,7 @@ for ns in site-a site-b; do
 done
 ```
 
-### RHBK 26.6 (installPlanApproval: Manual — CRÍTICO)
+### RHBK 26.6 (installPlanApproval: Automatic)
 Aprobar manualmente para evitar upgrade no intencional del pod de Keycloak:
 ```bash
 for ns in site-a site-b; do

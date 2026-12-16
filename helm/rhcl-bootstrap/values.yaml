@@ -1,15 +1,15 @@
-# Install on hub-c only (Manual InstallPlans — approve like acm-bootstrap).
+# Install on hub-c only (Automatic InstallPlans).
 rhcl:
   namespace: kuadrant-system
   channel: stable-1.5
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
 
 ossm:
   # OpenShift Service Mesh 3 provides GatewayClass-capable Istio + ServiceEntry.
   namespace: istio-system
   operatorNamespace: openshift-operators
   channel: stable-3.5
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
   istioName: default
   cniName: default
   # false on first helm install (CRDs missing); true after CSV Ready (fase 2)

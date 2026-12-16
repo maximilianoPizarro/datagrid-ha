@@ -2,7 +2,7 @@ namespace: open-cluster-management
 
 subscription:
   channel: release-2.17
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
 
 hub:
   # Basic = lab/OpenTLC (menos réplicas). High = producción.

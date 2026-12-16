@@ -19,7 +19,7 @@ config:
 # ── OLM ───────────────────────────────────────────────────────
 subscription:
   channel: stable   # OCP 4.22 marketplace: 8.2.x/8.3.x/8.4.x/stable (no 8.6.x)
-  installPlanApproval: Manual   # aprobar con: oc -n datagrid patch installplan ...
+  installPlanApproval: Automatic
 
 # ── Infinispan ────────────────────────────────────────────────
 replicas: 3

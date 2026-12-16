@@ -20,7 +20,7 @@ config:
 
 subscription:
   channel: stable-v26
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
 
 instances: 2
 
