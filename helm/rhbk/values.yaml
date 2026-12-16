@@ -55,6 +55,13 @@ realm:
       - "https://app.REPLACE_ME_SITE_B_ROUTE_SUFFIX/*"
       - "http://localhost:8080/*"   # solo dev local
 
+# ── Exposición en el spoke (para edge-proxy ExternalName) ─────
+# hostname.proxy sigue siendo el issuer del hub; esta Route es el
+# hostname local que resuelve el router de hub-c vía DNS.
+expose:
+  host: "keycloak.REPLACE_ME_SITE_ROUTE_SUFFIX"   # override en values-site-*.yaml
+  tlsTermination: reencrypt
+
 # ── PDB ───────────────────────────────────────────────────────
 pdb:
   minAvailable: 1

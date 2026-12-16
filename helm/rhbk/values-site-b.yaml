@@ -1,3 +1,5 @@
 # Override mínimo para site-b
 db:
   host: "REPLACE_ME_POSTGRES_HOST_SITE_B"   # ej: postgres.site-b.example.com
+expose:
+  host: "keycloak.REPLACE_ME_SITE_B_ROUTE_SUFFIX"   # ej: keycloak.apps.site-b.example.com
