@@ -15,6 +15,10 @@ config:
 expose:
   hostPrefix: kc-cache
   routeTimeout: "60s"
+  # Wildcard apps cert so Hot Rod via Route :443 passes hostname checks.
+  # Create once: oc -n openshift-ingress get secret cert-manager-ingress-cert -o yaml
+  #   | sed 's/namespace: .*/namespace: datagrid-sessions/;s/name: .*/name: kc-sessions-route-tls/' ...
+  tlsSecretName: kc-sessions-route-tls
 
 replicas: 3
 

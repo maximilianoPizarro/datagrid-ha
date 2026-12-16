@@ -47,17 +47,18 @@ credentials:
     username: "keycloak"
     password: "LabKeycloakDb123!"
 
-# Shared sessions via hub Data Grid (experimental KC/RHBK 26 multi-site+clusterless).
-# Lab status: hub DG (kc-cache) is deployed; Hot Rod via *.apps Route needs a truststore
-# for the Infinispan service cert (PKIX). Keep disabled until trust/LB path is wired —
-# enabling without trust CrashLoops Keycloak. See docs/08-active-active-passive.md.
+# Shared sessions via hub Data Grid (experimental RHBK multi-site + clusterless).
+# Requires: hub Infinispan Route TLS with apps SAN + trust PEM mounted on KC pods
+# (secret kc-cache-trust) + Hot Rod client-intelligence BASIC (no pod IPs).
 remoteCache:
-  enabled: false
-  # When enabling: use port 443 for OCP Route passthrough (not 11222 on *.apps).
+  enabled: true
   port: 443
   username: "developer"
-  password: "LabKcCacheHotRod123!"
+  password: "LabKcCacheDev123!"
   tlsEnabled: true
+  clientIntelligence: BASIC
+  trustSecretName: kc-cache-trust
+  trustMountPath: /mnt/kc-cache-trust
 
 realm:
   clients:

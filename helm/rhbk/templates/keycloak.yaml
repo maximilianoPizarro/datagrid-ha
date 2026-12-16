@@ -53,6 +53,10 @@ spec:
   - name: cache-remote-tls-enabled
     value: {{ .Values.remoteCache.tlsEnabled | quote }}
   {{- end }}
+  - name: spi-cache-remote--default--client-intelligence
+    value: {{ .Values.remoteCache.clientIntelligence | default "BASIC" | quote }}
+  - name: truststore-paths
+    value: {{ printf "%s/tls.crt" .Values.remoteCache.trustMountPath | quote }}
   {{- else }}
   - name: cache-stack
     value: jdbc-ping
@@ -74,6 +78,12 @@ spec:
   unsupported:
     podTemplate:
       spec:
+        {{- if .Values.remoteCache.enabled }}
+        volumes:
+        - name: kc-cache-trust
+          secret:
+            secretName: {{ .Values.remoteCache.trustSecretName | quote }}
+        {{- end }}
         affinity:
           podAntiAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
@@ -88,6 +98,14 @@ spec:
                   matchLabels:
                     app: keycloak
                 topologyKey: topology.kubernetes.io/zone
+        {{- if .Values.remoteCache.enabled }}
+        containers:
+        - name: keycloak
+          volumeMounts:
+          - name: kc-cache-trust
+            mountPath: {{ .Values.remoteCache.trustMountPath | quote }}
+            readOnly: true
+        {{- end }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

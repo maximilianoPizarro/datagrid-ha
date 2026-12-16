@@ -13,7 +13,13 @@ spec:
     endpointAuthentication: true
     endpointSecretName: datagrid-credentials
     endpointEncryption:
+      {{- if .Values.expose.tlsSecretName }}
+      # Route hostname must be on the cert SAN (lab: copy openshift-ingress wildcard).
+      type: Secret
+      certSecretName: {{ .Values.expose.tlsSecretName | quote }}
+      {{- else }}
       type: Service
+      {{- end }}
   container:
     cpu: {{ .Values.resources.limits.cpu | quote }}
     memory: {{ .Values.resources.limits.memory | quote }}
