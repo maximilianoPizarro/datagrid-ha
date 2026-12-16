@@ -1,0 +1,39 @@
+{{- $hubHost := printf "keycloak.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) }}
+{{- $siteHost := include "rhbk.exposeHost" . }}
+# Lab TLS for Keycloak HTTPS listener (Route reencrypt → this secret).
+# Uses cert-manager SelfSigned Issuer in the keycloak namespace.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: keycloak-selfsigned
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "rhbk.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak-tls
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "rhbk.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: keycloak-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: {{ $hubHost | quote }}
+  dnsNames:
+  - {{ $hubHost | quote }}
+  - {{ $siteHost | quote }}
+  - keycloak-service.{{ .Values.namespace }}.svc
+  - keycloak-service.{{ .Values.namespace }}.svc.cluster.local
+  issuerRef:
+    name: keycloak-selfsigned
+    kind: Issuer
+    group: cert-manager.io

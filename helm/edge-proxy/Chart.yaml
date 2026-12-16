@@ -4,4 +4,4 @@ description: >
   Hub edge via Connectivity Link / Istio Gateway API: HTTPRoute weighted
   backends to spoke OpenShift Routes (ServiceEntry + DestinationRule).
 type: application
-version: 0.4.0
+version: 0.4.1
