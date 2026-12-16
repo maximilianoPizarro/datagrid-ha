@@ -162,6 +162,8 @@ spec:
         kind: Infinispan
         jsonPointers:
         - /status
+        - /metadata/labels
+        - /metadata/annotations
       - group: k8s.keycloak.org
         kind: KeycloakRealmImport
         # El Operator limpia initialPassword después de aplicar → evitar diff permanente
@@ -171,3 +173,8 @@ spec:
         kind: Keycloak
         jsonPointers:
         - /status
+      # OCP Service CA injecta service-ca.crt en el ConfigMap cabundle
+      - group: ""
+        kind: ConfigMap
+        jqPathExpressions:
+        - .data["service-ca.crt"]

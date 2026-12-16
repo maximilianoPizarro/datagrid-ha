@@ -1,0 +1,51 @@
+{{- if and .Values.pvc.enabled .Values.pvc.binder.enabled }}
+# Consume the PVC so WaitForFirstConsumer StorageClasses can bind (lab/demo).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.pvc.name }}-binder
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: site-shared
+    app.kubernetes.io/component: pvc-binder
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: site-shared
+      app.kubernetes.io/component: pvc-binder
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: site-shared
+        app.kubernetes.io/component: pvc-binder
+    spec:
+      containers:
+      - name: pause
+        image: {{ .Values.pvc.binder.image | quote }}
+        imagePullPolicy: IfNotPresent
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ .Values.pvc.name }}
+{{- end }}

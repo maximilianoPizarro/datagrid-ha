@@ -18,3 +18,7 @@ pvc:
   - ReadWriteOnce
   storage: 1Gi
   # storageClassName: ""   # default del cluster
+  # gp3-csi / WaitForFirstConsumer: needs a consumer to leave Pending
+  binder:
+    enabled: true
+    image: registry.k8s.io/pause:3.9

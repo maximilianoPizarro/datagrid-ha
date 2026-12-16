@@ -5,16 +5,14 @@
 
 # ── Imagen ─────────────────────────────────────────────────────
 image:
-  # Quickstart oficial de Infinispan (Quarkus + Hot Rod).
-  # Reemplazar con la imagen real de producción cuando esté lista.
-  # El quickstart demuestra Hot Rod client; requiere agregar OIDC al código de la app.
-  repository: quay.io/infinispan/quarkus-quickstart
-  tag: "latest"  # TODO: fijar tag exacto en producción
+  # Placeholder público (OpenTLC). Sustituir por la app Quarkus+Hot Rod+OIDC real.
+  # (quay.io/infinispan/quarkus-quickstart es private → ImagePullBackOff)
+  repository: quay.io/openshifttest/hello-openshift
+  tag: "1.2.0"
   pullPolicy: IfNotPresent
 
 # ── Despliegue ─────────────────────────────────────────────────
-# 0 hasta tener imagen pública/pullable (quay.io/infinispan/quarkus-quickstart es private).
-replicaCount: 0
+replicaCount: 2
 
 # Namespace donde se despliega la app (mismo en todos los sitios)
 namespace: client-app
@@ -124,15 +122,15 @@ route:
 # Spring Boot Actuator: /actuator/health/liveness y /actuator/health/readiness.
 probes:
   liveness:
-    path: "/q/health/live"   # TODO: ajustar según el runtime
+    path: "/"   # hello-openshift; app real: /q/health/live
     port: 8080
-    initialDelaySeconds: 30
+    initialDelaySeconds: 10
     periodSeconds: 10
     failureThreshold: 3
   readiness:
-    path: "/q/health/ready"
+    path: "/"
     port: 8080
-    initialDelaySeconds: 15
+    initialDelaySeconds: 5
     periodSeconds: 5
     failureThreshold: 3
 
