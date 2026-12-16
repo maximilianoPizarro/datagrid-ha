@@ -4,7 +4,7 @@
 #   oc apply -f applicationset-instance.yaml
 #
 # ANTES de aplicar:
-#   1. Paso 1: oc apply -f config/datagrid-ha-config.yaml en hub + sites
+#   1. Paso 1: oc apply -f config/datagrid-ha-config.local.yaml en hub + sites
 #   2. Registrar site-a y site-b en Argo CD (ver docs/03-runbook-install.md)
 #   3. Reemplazar REPLACE_ME_SITE_A_SERVER y REPLACE_ME_SITE_B_SERVER abajo
 #      (API servers de Argo — no vienen del Secret de hostnames).

@@ -25,7 +25,13 @@ Paso 3 — oc apply -f applicationset-instance.yaml
 
 ### 1a. Hostnames / sitios / DB (un solo archivo)
 
-Editar `config/datagrid-ha-config.yaml` (`stringData`):
+Plantilla versionada: `config/datagrid-ha-config.yaml`.  
+Copia local (gitignored): `config/datagrid-ha-config.local.yaml` — **ahí** ponés los valores reales.
+
+```bash
+cp config/datagrid-ha-config.yaml config/datagrid-ha-config.local.yaml
+# editar config/datagrid-ha-config.local.yaml
+```
 
 | Key | Ejemplo |
 |-----|---------|
@@ -38,7 +44,7 @@ Aplicar **en los tres clusters** (el Secret debe existir **antes** del sync de A
 
 ```bash
 for CTX in hub-c site-a-context site-b-context; do
-  oc --context=$CTX apply -f config/datagrid-ha-config.yaml
+  oc --context=$CTX apply -f config/datagrid-ha-config.local.yaml
   oc --context=$CTX -n datagrid-ha-system get secret datagrid-ha-config
 done
 ```

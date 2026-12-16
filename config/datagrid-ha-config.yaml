@@ -1,10 +1,12 @@
 # ═══════════════════════════════════════════════════════════════
-# datagrid-ha-config — ÚNICO archivo de Paso 1 (hostnames / sitios)
-# Editar stringData y aplicar en hub-c, site-a y site-b:
-#   oc apply -f config/datagrid-ha-config.yaml
-# Los charts Helm leen estas keys con lookup (ver helpers).
+# PLANTILLA versionada (ejemplo).
+# Para instalar: copiar a datagrid-ha-config.local.yaml (gitignored),
+# editar valores reales y aplicar esa copia:
+#   cp config/datagrid-ha-config.yaml config/datagrid-ha-config.local.yaml
+#   # editar .local.yaml
+#   oc apply -f config/datagrid-ha-config.local.yaml
+# Los charts Helm leen el Secret datagrid-ha-config (mismo nombre en cluster).
 # Passwords OIDC/DG/DB NO van aquí — siguen en helm/*/values CHANGE_ME_*.
-# (Nombre de archivo sin .secret.yaml para versionar el ejemplo; .gitignore ignora *.secret.yaml)
 # ═══════════════════════════════════════════════════════════════
 apiVersion: v1
 kind: Namespace
