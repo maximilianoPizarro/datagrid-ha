@@ -29,7 +29,8 @@ db:
   port: 5432
 
 expose:
-  tlsTermination: reencrypt
+  # passthrough — edge Istio originates TLS; matches keycloak-tls without destination CA
+  tlsTermination: passthrough
 
 resources:
   requests:

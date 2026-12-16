@@ -16,6 +16,6 @@ spec:
   port:
     targetPort: https
   tls:
-    termination: {{ .Values.expose.tlsTermination }}
-    insecureEdgeTerminationPolicy: Redirect
+    # passthrough: Keycloak serves keycloak-tls; reencrypt fails without destinationCACertificate
+    termination: passthrough
   wildcardPolicy: None
