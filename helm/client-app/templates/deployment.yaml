@@ -69,6 +69,8 @@ spec:
           value: {{ include "client-app.configValue" (list . "hub-route-suffix") | quote }}
         - name: QUARKUS_INFINISPAN_CLIENT_HOSTS
           value: {{ .Values.infinispan.serverList | quote }}
+        - name: QUARKUS_INFINISPAN_CLIENT_SNI_HOST_NAME
+          value: {{ (splitList ":" .Values.infinispan.serverList | first) | quote }}
         - name: QUARKUS_INFINISPAN_CLIENT_CLIENT_INTELLIGENCE
           value: {{ .Values.infinispan.clientIntelligence | quote }}
         - name: QUARKUS_INFINISPAN_CLIENT_USERNAME
