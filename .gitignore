@@ -13,3 +13,6 @@ rendered/
 
 # local kubeconfigs / install state
 .kube/
+
+# diagram renderer cache (fonts, generated HTML)
+tools/diagrams/.cache/
