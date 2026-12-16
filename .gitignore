@@ -32,3 +32,6 @@ rendered/
 
 # diagram renderer cache (fonts, generated HTML)
 tools/diagrams/.cache/
+
+# Maven / Quarkus build output
+apps/**/target/

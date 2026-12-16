@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>datagrid-ha</title>
+  <style>
+    :root {
+      --bg0: #0f1419;
+      --bg1: #1a2332;
+      --ink: #e8eef7;
+      --muted: #8b9bb4;
+      --accent: #ee0000;
+      --ok: #3dd68c;
+      --bad: #f76e6e;
+      --warn: #f5a524;
+      --card: #243044;
+      --line: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #3a1520 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #132a4a 0%, transparent 50%),
+        linear-gradient(165deg, var(--bg0), var(--bg1));
+    }
+    main { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+    .brand {
+      display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap;
+      margin-bottom: .35rem;
+    }
+    .brand h1 {
+      font-family: "Red Hat Display", "Segoe UI", sans-serif;
+      font-weight: 700; font-size: clamp(1.75rem, 4vw, 2.4rem);
+      letter-spacing: -.02em; margin: 0;
+    }
+    .site-pill {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .35rem .75rem; border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, #fff);
+      color: #ffd4d4; font-weight: 600; font-size: .9rem;
+    }
+    .lede { color: var(--muted); margin: 0 0 1.75rem; max-width: 40rem; line-height: 1.5; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card {
+      background: color-mix(in srgb, var(--card) 88%, #000);
+      border: 1px solid var(--line);
+      border-radius: 14px; padding: 1.1rem 1.2rem;
+      box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    }
+    .card h2 { margin: 0 0 .35rem; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+    .url {
+      display: block; margin-top: .75rem; padding: .55rem .7rem;
+      background: #0d121a; border-radius: 8px; border: 1px solid var(--line);
+      font-family: ui-monospace, Consolas, monospace; font-size: .78rem;
+      color: #b6d4ff; word-break: break-all; text-decoration: none;
+    }
+    .url:hover { border-color: #5b8def; }
+    .status {
+      margin-top: .85rem; display: flex; align-items: center; gap: .5rem;
+      font-size: .88rem; font-weight: 600;
+    }
+    .dot {
+      width: .65rem; height: .65rem; border-radius: 50%;
+      background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+    .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 25%, transparent); }
+    .meta {
+      margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: .85rem;
+    }
+    .meta code { color: #c5d4ea; }
+    .session {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      margin: 0 0 1.25rem; padding: .75rem 1rem;
+      background: color-mix(in srgb, var(--card) 70%, #000);
+      border: 1px solid var(--line); border-radius: 12px;
+    }
+    .session .who { color: var(--ink); font-size: .95rem; }
+    .session .who strong { color: #fff; }
+    .session .who .muted { color: var(--muted); font-size: .85rem; }
+    .btn-logout {
+      appearance: none; border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff);
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
+      color: #ffd4d4; font-weight: 600; font-size: .9rem;
+      padding: .45rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none;
+    }
+    .btn-logout:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="session" id="session-bar" hidden>
+      <div class="who">
+        Sesión · <strong id="sess-user">…</strong>
+        <span class="muted" id="sess-detail"></span>
+      </div>
+      <a class="btn-logout" href="/logout">Cerrar sesión</a>
+    </div>
+    <div class="brand">
+      <h1>datagrid-ha</h1>
+      <span class="site-pill" id="site-pill">sitio · …</span>
+    </div>
+    <p class="lede" id="lede">
+      Landing Quarkus. Keycloak y Data Grid REST van por el edge del hub;
+      Hot Rod de app es local al spoke.
+    </p>
+    <div class="grid">
+      <article class="card" id="card-keycloak">
+        <h2>Keycloak (hub)</h2>
+        <p>OIDC issuer / consola vía edge hub.</p>
+        <a class="url" id="url-kc" href="#" target="_blank" rel="noopener">…</a>
+        <p class="url" id="url-realm" style="color:var(--muted);margin-top:.45rem">realm: …</p>
+        <div class="status"><span class="dot" id="dot-keycloak"></span><span id="txt-keycloak">Comprobando…</span></div>
+      </article>
+      <article class="card" id="card-datagrid">
+        <h2>Data Grid app (hub edge)</h2>
+        <p>REST 50/50 a DG por sitio — caches <code>sessions</code> / <code>oidcTokens</code>.</p>
+        <a class="url" id="url-dg" href="#" target="_blank" rel="noopener">…</a>
+        <a class="url" id="url-dg-console" href="#" target="_blank" rel="noopener" style="margin-top:.45rem">consola…</a>
+        <div class="status"><span class="dot" id="dot-datagrid"></span><span id="txt-datagrid">Comprobando…</span></div>
+      </article>
+      <article class="card">
+        <h2>App vía hub</h2>
+        <p>Misma app publicada en el hostname público del hub.</p>
+        <a class="url" id="url-app" href="#" target="_blank" rel="noopener">…</a>
+        <div class="status"><span class="dot ok"></span><span id="txt-pod">Este pod</span></div>
+      </article>
+      <article class="card">
+        <h2>Cache Hot Rod</h2>
+        <p>Tras login, este pod escribe en el DG local del sitio.</p>
+        <div class="status"><span class="dot" id="dot-cache"></span><span id="txt-cache">Comprobando…</span></div>
+        <p class="meta" style="margin-top:.75rem;border:0;padding:0">
+          Usuario lab: <code>demo</code> · <code>LabDemoUser123!</code>
+        </p>
+      </article>
+    </div>
+    <p class="meta" id="meta-hotrod">Hot Rod local: …</p>
+  </main>
+  <script>
+    async function loadConfig() {
+      const res = await fetch('/api/config', { cache: 'no-store' });
+      const c = await res.json();
+      document.title = 'datagrid-ha · ' + c.site;
+      document.getElementById('site-pill').textContent = 'sitio · ' + c.site;
+      document.getElementById('lede').innerHTML =
+        'Landing Quarkus en <strong>' + c.site + '</strong>. Keycloak y Data Grid REST ' +
+        'por el <em>edge del hub</em>; Hot Rod de app es local al spoke.';
+      document.getElementById('url-kc').href = c.keycloakAdmin;
+      document.getElementById('url-kc').textContent = c.keycloakAdmin;
+      document.getElementById('url-realm').textContent = 'realm: ' + c.authRealm;
+      document.getElementById('url-dg').href = c.datagridHealth;
+      document.getElementById('url-dg').textContent = c.datagridHealth;
+      document.getElementById('url-dg-console').href = c.datagridConsole;
+      document.getElementById('url-dg-console').textContent = c.datagridConsole;
+      document.getElementById('url-app').href = c.appUrl;
+      document.getElementById('url-app').textContent = c.appUrl;
+      document.getElementById('txt-pod').textContent = 'Este pod · ' + c.site;
+      document.getElementById('meta-hotrod').innerHTML =
+        'Hot Rod local: <code>' + c.hotRod + '</code> · probes <code>/probe/keycloak</code> y <code>/probe/datagrid</code>';
+    }
+    async function loadSession() {
+      try {
+        const res = await fetch('/whoami', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const user = (data.username || '').trim();
+        if (!user || user === '-') return;
+        document.getElementById('session-bar').hidden = false;
+        document.getElementById('sess-user').textContent = user;
+        const bits = [data.name, data.email].filter(Boolean).filter(function (x) { return x !== '-'; });
+        document.getElementById('sess-detail').textContent = bits.length ? ' · ' + bits.join(' · ') : '';
+        const st = await fetch('/api/cache-status', { cache: 'no-store' }).then(r => r.json());
+        const dot = document.getElementById('dot-cache');
+        const txt = document.getElementById('txt-cache');
+        if (st.ok) {
+          dot.className = 'dot ok';
+          txt.textContent = 'Write OK · ' + (st.detail || '');
+        } else {
+          dot.className = 'dot bad';
+          txt.textContent = 'Write fail · ' + (st.detail || '');
+        }
+      } catch (e) { /* ignore */ }
+    }
+    async function probe(name, path) {
+      const dot = document.getElementById('dot-' + name);
+      const txt = document.getElementById('txt-' + name);
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        const res = await fetch(path, { signal: ctrl.signal, redirect: 'follow' });
+        clearTimeout(t);
+        if (res.status >= 200 && res.status < 500 && res.status !== 503) {
+          dot.className = 'dot ok';
+          txt.textContent = 'Alcanzable (HTTP ' + res.status + ')';
+        } else if (res.status === 503) {
+          dot.className = 'dot bad';
+          txt.textContent = 'Edge OK, backend 503';
+        } else {
+          dot.className = 'dot warn';
+          txt.textContent = 'HTTP ' + res.status;
+        }
+      } catch (e) {
+        dot.className = 'dot bad';
+        txt.textContent = 'Sin respuesta desde este pod';
+      }
+    }
+    loadConfig().then(function () {
+      loadSession();
+      probe('keycloak', '/probe/keycloak');
+      probe('datagrid', '/probe/datagrid');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{{- if .Values.build.enabled }}
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: client-app
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: client-app
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  source:
+    type: Git
+    git:
+      uri: {{ .Values.build.git.uri | quote }}
+      ref: {{ .Values.build.git.ref | quote }}
+    contextDir: {{ .Values.build.contextDir | quote }}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: client-app:{{ .Values.build.outputTag | default "latest" }}
+  triggers:
+  - type: ConfigChange
+  - type: ImageChange
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+{{- end }}

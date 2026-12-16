@@ -3,16 +3,24 @@
 # Monolito (Quarkus) con OIDC + Hot Rod.
 # ═══════════════════════════════════════════════════════════════
 
-# Lab landing (HTML) hasta tener imagen Quarkus real. false → deployment Quarkus.
+# Lab landing nginx. false → Quarkus (BuildConfig ImageStream).
 landing:
+  enabled: false
+
+build:
   enabled: true
+  git:
+    uri: "https://github.com/maximilianoPizarro/datagrid-ha.git"
+    ref: "main"
+  contextDir: "apps/client-app"
+  outputTag: "latest"
 
 # ── Imagen ─────────────────────────────────────────────────────
 image:
-  # Landing: nginx. Quarkus: cambiar repo/tag y landing.enabled=false.
-  repository: quay.io/nginx/nginx-unprivileged
-  tag: "1.27"
-  pullPolicy: IfNotPresent
+  # OpenShift internal registry ImageStream (built on each spoke).
+  repository: image-registry.openshift-image-registry.svc:5000/client-app/client-app
+  tag: "latest"
+  pullPolicy: Always
 
 # ── Despliegue ─────────────────────────────────────────────────
 replicaCount: 2
@@ -35,11 +43,11 @@ config:
 # Para Quarkus native: bajar memory limit a 256Mi, cpu.limit a 500m.
 resources:
   requests:
-    cpu: "50m"
-    memory: "64Mi"
-  limits:
-    cpu: "500m"
+    cpu: "100m"
     memory: "256Mi"
+  limits:
+    cpu: "1000m"
+    memory: "768Mi"
 
 jvm:
   # Solo aplica si la imagen usa JVM (no native).
@@ -128,17 +136,17 @@ route:
 # Spring Boot Actuator: /actuator/health/liveness y /actuator/health/readiness.
 probes:
   liveness:
-    path: "/healthz"   # landing; Quarkus: /q/health/live
+    path: "/healthz"
     port: 8080
-    initialDelaySeconds: 5
+    initialDelaySeconds: 30
     periodSeconds: 10
-    failureThreshold: 3
+    failureThreshold: 6
   readiness:
     path: "/healthz"
     port: 8080
-    initialDelaySeconds: 2
+    initialDelaySeconds: 10
     periodSeconds: 5
-    failureThreshold: 3
+    failureThreshold: 6
 
 # ── Monitoring ────────────────────────────────────────────────
 metrics:

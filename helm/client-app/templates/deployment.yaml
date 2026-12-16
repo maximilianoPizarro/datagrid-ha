@@ -60,21 +60,19 @@ spec:
           containerPort: {{ .Values.service.port }}
           protocol: TCP
         {{- if not .Values.landing.enabled }}
-        - name: https
-          containerPort: {{ .Values.service.httpsPort }}
-          protocol: TCP
         env:
         - name: JAVA_OPTS_APPEND
           value: "-Xms{{ .Values.jvm.xms }} -Xmx{{ .Values.jvm.xmx }} -XX:+UseG1GC"
-        - name: QUARKUS_OIDC_AUTH_SERVER_URL
-          value: {{ include "client-app.authServerUrl" . | quote }}
-        - name: QUARKUS_OIDC_CLIENT_ID
-          value: "{{ .Values.oidc.clientId }}"
-        - name: QUARKUS_OIDC_CREDENTIALS_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: {{ .Values.oidc.clientSecretName }}
-              key: {{ .Values.oidc.clientSecretKey }}
+        - name: APP_SITE
+          value: {{ .Values.config.site | quote }}
+        - name: APP_HUB_SUFFIX
+          value: {{ include "client-app.configValue" (list . "hub-route-suffix") | quote }}
+        - name: QUARKUS_INFINISPAN_CLIENT_HOSTS
+          value: {{ .Values.infinispan.serverList | quote }}
+        - name: QUARKUS_INFINISPAN_CLIENT_CLIENT_INTELLIGENCE
+          value: {{ .Values.infinispan.clientIntelligence | quote }}
+        - name: QUARKUS_INFINISPAN_CLIENT_USE_SSL
+          value: {{ .Values.infinispan.useSsl | quote }}
         - name: QUARKUS_INFINISPAN_CLIENT_AUTH_USERNAME
           valueFrom:
             secretKeyRef:
