@@ -27,10 +27,17 @@ spec:
         namespace: acm-policies
         path: helm/acm-governance
         sync_wave: "1"
+        valueFile: values.yaml
+      - name: datagrid-sessions
+        namespace: datagrid-sessions
+        path: helm/datagrid
+        sync_wave: "3"
+        valueFile: values-hub-sessions.yaml
       - name: edge-proxy
         namespace: edge-proxy
         path: helm/edge-proxy
         sync_wave: "4"
+        valueFile: values.yaml
   template:
     metadata:
       name: '{{.name}}'
@@ -45,6 +52,7 @@ spec:
         helm:
           valueFiles:
           - values.yaml
+          - '{{.valueFile}}'
       destination:
         server: 'https://kubernetes.default.svc'
         namespace: '{{.namespace}}'

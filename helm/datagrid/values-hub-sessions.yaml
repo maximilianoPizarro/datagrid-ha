@@ -1,0 +1,56 @@
+# Hub-only Data Grid for RHBK shared sessions (Hot Rod).
+# Not the app DG behind datagrid.<hub> edge (that stays on spokes).
+namespace: datagrid-sessions
+clusterName: kc-sessions
+
+config:
+  site: ""
+  useDevDefaults: true
+  devDefaults:
+    hub-route-suffix: "apps.ocp.kvr5m.sandbox3800.opentlc.com"
+    # unused for expose when hostPrefix is set; required if other templates lookup site keys
+    site-a-route-suffix: "apps.ocp.gtwjs.sandbox100.opentlc.com"
+    site-b-route-suffix: "apps.ocp.jgrcc.sandbox1903.opentlc.com"
+
+expose:
+  hostPrefix: kc-cache
+  routeTimeout: "60s"
+
+replicas: 3
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "2Gi"
+  limits:
+    cpu: "2000m"
+    memory: "2Gi"
+
+jvm:
+  xms: "512m"
+  xmx: "1280m"
+
+credentials:
+  developer:
+    password: "LabKcCacheDev123!"
+  admin:
+    password: "LabKcCacheAdmin123!"
+  clientApp:
+    password: "LabKcCacheHotRod123!"
+
+caches:
+  sessions:
+    maxCount: 100000
+    lifespan: 3600000
+    maxIdle: 1800000
+  oidcTokens:
+    maxCount: 50000
+    lifespan: 300000
+    maxIdle: 300000
+
+pdb:
+  minAvailable: 1
+
+antiAffinity:
+  requiredPerNode: true
+  preferZone: true

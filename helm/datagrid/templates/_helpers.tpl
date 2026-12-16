@@ -25,6 +25,10 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end -}}
 
 {{- define "datagrid.exposeHost" -}}
+{{- if .Values.expose.hostPrefix -}}
+{{- printf "%s.%s" .Values.expose.hostPrefix (include "datagrid.configValue" (list . "hub-route-suffix")) -}}
+{{- else -}}
 {{- $suffixKey := printf "%s-route-suffix" .Values.config.site -}}
 {{- printf "datagrid.%s" (include "datagrid.configValue" (list . $suffixKey)) -}}
+{{- end -}}
 {{- end -}}

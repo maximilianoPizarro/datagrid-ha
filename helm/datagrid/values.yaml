@@ -13,6 +13,7 @@ config:
   site: ""   # set in values-site-a.yaml / values-site-b.yaml
   useDevDefaults: true
   devDefaults:
+    hub-route-suffix: "apps.ocp.kvr5m.sandbox3800.opentlc.com"
     site-a-route-suffix: "apps.ocp.gtwjs.sandbox100.opentlc.com"
     site-b-route-suffix: "apps.ocp.jgrcc.sandbox1903.opentlc.com"
 
@@ -25,6 +26,8 @@ subscription:
 replicas: 3
 
 expose:
+  # Optional: when set (hub sessions), host = hostPrefix.hub-route-suffix
+  # hostPrefix: kc-cache
   routeTimeout: "60s"
 
 # ── Sizing (Tier M — m5a.4xlarge) ────────────────────────────
