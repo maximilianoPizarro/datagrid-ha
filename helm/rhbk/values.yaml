@@ -48,11 +48,12 @@ credentials:
 # Shared sessions via hub Data Grid (experimental KC/RHBK 26 multi-site+clusterless).
 remoteCache:
   enabled: true
-  port: 11222
+  # OCP Route passthrough listens on 443 (maps to Service :11222). Do NOT use 11222 on *.apps.
+  port: 443
   username: "developer"
   password: "LabKcCacheHotRod123!"
-  # Hub Route presents cluster/router certs; lab skips remote TLS verify if supported
-  tlsEnabled: false
+  # Passthrough terminates TLS at the Infinispan pod (service cert / self-signed).
+  tlsEnabled: true
 
 realm:
   clients:
