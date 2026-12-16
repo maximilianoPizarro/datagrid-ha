@@ -10,7 +10,9 @@ metadata:
     app.kubernetes.io/component: pvc-binder
     app.kubernetes.io/managed-by: {{ .Release.Service }}
   annotations:
-    argocd.argoproj.io/sync-wave: "2"
+    # Same wave as PVC — WaitForFirstConsumer cannot bind until a consumer exists;
+    # wave 2 after PVC health would deadlock (PVC stays Progressing forever).
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1
   selector:

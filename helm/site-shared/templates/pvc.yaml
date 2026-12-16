@@ -11,6 +11,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     # Spec replicated to both sites; data is NOT synced across clusters.
     datagrid-ha.io/data-replication: "none"
+    # Pending until binder mounts (WaitForFirstConsumer) — do not block sync.
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   accessModes:
     {{- toYaml .Values.pvc.accessModes | nindent 4 }}
