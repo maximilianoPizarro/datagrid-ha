@@ -13,7 +13,6 @@ spec:
     hostname: {{ include "rhbk.hubProxyHost" . | quote }}
     admin: {{ include "rhbk.hubAdminHost" . | quote }}
     strict: true
-    strictBackchannelHttps: true
   http:
     httpEnabled: false
     httpsPort: 8443

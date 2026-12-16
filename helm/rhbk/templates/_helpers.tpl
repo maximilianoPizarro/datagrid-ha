@@ -29,7 +29,8 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- end -}}
 
 {{- define "rhbk.hubAdminHost" -}}
-{{- printf "keycloak-admin.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) -}}
+{{- /* RHBK 26 Hostname v2: admin must be a full URL */ -}}
+{{- printf "https://keycloak-admin.%s" (include "rhbk.configValue" (list . "hub-route-suffix")) -}}
 {{- end -}}
 
 {{- define "rhbk.exposeHost" -}}
