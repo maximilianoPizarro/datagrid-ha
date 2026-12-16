@@ -7,3 +7,5 @@ subscription:
 hub:
   availabilityConfig: High
   disableHubSelfManagement: false
+  # false = fase 1 (Subscription only). true = fase 2 (después de CSV Succeeded)
+  createMultiClusterHub: false

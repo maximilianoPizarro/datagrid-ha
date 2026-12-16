@@ -24,10 +24,8 @@ spec:
   source: redhat-operators
   sourceNamespace: openshift-marketplace
   installPlanApproval: {{ .Values.subscription.installPlanApproval }}
+{{- if .Values.hub.createMultiClusterHub }}
 ---
-# Aplicar después de que el CSV esté en fase Succeeded:
-#   oc -n open-cluster-management wait csv --all \
-#     --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
 apiVersion: operator.open-cluster-management.io/v1
 kind: MultiClusterHub
 metadata:
@@ -36,3 +34,4 @@ metadata:
 spec:
   availabilityConfig: {{ .Values.hub.availabilityConfig }}
   disableHubSelfManagement: {{ .Values.hub.disableHubSelfManagement }}
+{{- end }}
