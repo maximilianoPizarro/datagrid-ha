@@ -42,15 +42,44 @@ credentials:
   clientApp:
     password: "LabKcCacheHotRod123!"
 
+# Exact Hot Rod cache names required by RHBK multi-site/clusterless.
+# Disable spoke-only oidcTokens merged from values.yaml.
 caches:
+  oidcTokens:
+    enabled: false
   sessions:
     maxCount: 100000
     lifespan: 3600000
     maxIdle: 1800000
-  oidcTokens:
+  clientSessions:
+    maxCount: 100000
+    lifespan: 3600000
+    maxIdle: 1800000
+  offlineSessions:
+    maxCount: 50000
+    lifespan: 2592000000
+    maxIdle: 2592000000
+  offlineClientSessions:
+    maxCount: 50000
+    lifespan: 2592000000
+    maxIdle: 2592000000
+  authenticationSessions:
     maxCount: 50000
     lifespan: 300000
-    maxIdle: 240000       # must be < lifespan (ISPN000705)
+    maxIdle: 300000
+  actionTokens:
+    maxCount: 50000
+    lifespan: 300000
+    maxIdle: 300000
+  loginFailures:
+    maxCount: 100000
+    lifespan: 900000
+    maxIdle: 900000
+  work:
+    maxCount: 10000
+    lifespan: -1
+    maxIdle: -1
+
 
 pdb:
   minAvailable: 1

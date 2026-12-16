@@ -1,38 +1,30 @@
+{{- /*
+  Keycloak multi-site + clusterless expects these remote caches by exact name.
+  (RH HA guide + KC logs: CacheNotFoundException when missing.)
+*/ -}}
+{{- range $name, $cfg := .Values.caches }}
+{{- /* sprig default treats bool false as empty — use hasKey */ -}}
+{{- if or (not (hasKey $cfg "enabled")) $cfg.enabled }}
 ---
 apiVersion: infinispan.org/v2alpha1
 kind: Cache
 metadata:
-  name: sessions
-  namespace: {{ .Values.namespace }}
+  name: {{ $name | lower }}
+  namespace: {{ $.Values.namespace }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 spec:
-  clusterName: {{ .Values.clusterName }}
-  name: sessions
+  clusterName: {{ $.Values.clusterName }}
+  name: {{ $name }}
   template: |
-    <distributed-cache name="sessions" owners="2" mode="SYNC" statistics="true">
-      <expiration lifespan="{{ printf "%.0f" (.Values.caches.sessions.lifespan | float64) }}"
-                  max-idle="{{ printf "%.0f" (.Values.caches.sessions.maxIdle | float64) }}"
+    <distributed-cache name="{{ $name }}" owners="2" mode="SYNC" statistics="true" remote-timeout="5000">
+      <encoding media-type="application/x-protostream"/>
+      <expiration lifespan="{{ printf "%.0f" ($cfg.lifespan | float64) }}"
+                  max-idle="{{ printf "%.0f" ($cfg.maxIdle | float64) }}"
                   interval="60000"/>
-      <memory max-count="{{ .Values.caches.sessions.maxCount }}" when-full="REMOVE"/>
-      <encoding media-type="application/x-protostream"/>
+      <memory max-count="{{ $cfg.maxCount }}" when-full="REMOVE"/>
+      <locking acquire-timeout="4000"/>
+      <transaction mode="NON_XA"/>
     </distributed-cache>
----
-apiVersion: infinispan.org/v2alpha1
-kind: Cache
-metadata:
-  name: oidc-tokens
-  namespace: {{ .Values.namespace }}
-  annotations:
-    argocd.argoproj.io/sync-wave: "3"
-spec:
-  clusterName: {{ .Values.clusterName }}
-  name: oidc-tokens
-  template: |
-    <distributed-cache name="oidc-tokens" owners="2" mode="SYNC" statistics="true">
-      <expiration lifespan="{{ printf "%.0f" (.Values.caches.oidcTokens.lifespan | float64) }}"
-                  max-idle="{{ printf "%.0f" (.Values.caches.oidcTokens.maxIdle | float64) }}"
-                  interval="30000"/>
-      <memory max-count="{{ .Values.caches.oidcTokens.maxCount }}" when-full="REMOVE"/>
-      <encoding media-type="application/x-protostream"/>
-    </distributed-cache>
+{{- end }}
+{{- end }}
