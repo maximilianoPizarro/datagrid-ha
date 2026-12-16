@@ -25,16 +25,28 @@ backends:
 hotrod:
   enabled: false
 
+# Proxy real en el hub (ExternalName no crea Endpoints → 503 en OCP Router).
+nginx:
+  replicas: 2
+  image:
+    repository: quay.io/nginx/nginx-unprivileged
+    tag: "1.27"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
 routing:
   keycloak:
     balance: source
     timeout: "60s"
-    tls: reencrypt
   datagridRest:
     balance: roundrobin
     timeout: "60s"
-    tls: reencrypt
   clientApp:
     balance: source
     timeout: "60s"
-    tls: reencrypt

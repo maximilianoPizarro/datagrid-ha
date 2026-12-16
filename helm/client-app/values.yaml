@@ -111,7 +111,10 @@ service:
 route:
   enabled: true
   # host: desde Secret (app.<site-*-route-suffix>)
-  termination: "reencrypt"
+  # Lab placeholder (hello-openshift): solo HTTP :8080 → edge + targetPort http.
+  # App Quarkus real con TLS en :8443: termination=reencrypt + targetPort=https.
+  termination: "edge"
+  targetPort: "http"
   insecureEdgeTerminationPolicy: "Redirect"
   annotations:
     haproxy.router.openshift.io/timeout: "60s"

@@ -289,9 +289,35 @@ Sites: un ApplicationSet por componente (`datagrid-ha-datagrid`, `-rhbk`,
 (Placement `active-datagrid-sites`). La consola ACM solo lee ese path para
 pintar **Multiple Clusters**. Prerrequisitos: ConfigMap `acm-placement` + RBAC
 (chart `acm-governance`); nombres Argo = ManagedCluster (`site-a` / `site-b`).
+Usar `destination.name: '{{.name}}'` (no `server`): con cluster-proxy activo,
+ACM no mapea la URL del API y deja Multiple Clusters en rojo (`unknown`).
 
 `datagrid-ha-hub` usa generador **list** (solo hub). No hace falta GitOpsCluster
 si los clusters ya están en Argo (`argocd cluster add`).
+
+### Consola ACM: “placement referenced… is not found” (ACM 2.17.5)
+
+En 2.17.5 el chart de consola hardcodea `DISABLE_EVENTS=true`. Sin el watch de
+eventos, el backend no cachea `Placement`/`PlacementDecision` y la topología
+marca **Multiple Clusters** en rojo aunque el Placement exista y Argo despliegue
+bien. Workaround de lab (pausar el operador MCH para que no revierta el env):
+
+```bash
+# 1) Pausar reconciliación MCH (también fijar replicas=0 en el CSV si OLM las restaura)
+oc scale deploy/multiclusterhub-operator -n open-cluster-management --replicas=0
+
+# 2) Habilitar watches de la consola
+oc set env deploy/console-chart-console-v2 -n open-cluster-management DISABLE_EVENTS=false
+oc rollout status deploy/console-chart-console-v2 -n open-cluster-management
+
+# 3) Comprobar: aggregate debe devolver placement + placementDecision
+# (hard refresh de la página de la ApplicationSet en la consola ACM)
+```
+
+Revertir al terminar el lab: restaurar `DISABLE_EVENTS=true` (o dejar que MCH
+recree el Deployment) y `oc scale deploy/multiclusterhub-operator -n
+open-cluster-management --replicas=1` (Basic) además de deshacer el patch del
+CSV si se aplicó.
 
 ```bash
 oc apply -f applicationset-instance.yaml

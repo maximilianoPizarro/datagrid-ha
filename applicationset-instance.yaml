@@ -7,6 +7,8 @@
 # en generators[0] (la consola ACM solo mira ese path para "Multiple Clusters").
 # Placement: active-datagrid-sites (acm-governance) → site-a / site-b.
 # Argo cluster secrets deben llamarse igual que ManagedCluster (site-a, site-b).
+# destination.name (no server): con cluster-proxy, ACM mapea server→unknown y
+# deja Multiple Clusters en rojo; name=ManagedCluster evita ese match.
 # ═══════════════════════════════════════════════════════════════
 
 # ── Hub (solo local-cluster) ──────────────────────────────────
@@ -87,7 +89,7 @@ spec:
           - values.yaml
           - 'values-{{.name}}.yaml'
       destination:
-        server: '{{.server}}'
+        name: '{{.name}}'
         namespace: site-shared
       syncPolicy:
         automated:
@@ -128,7 +130,7 @@ spec:
           - values.yaml
           - 'values-{{.name}}.yaml'
       destination:
-        server: '{{.server}}'
+        name: '{{.name}}'
         namespace: datagrid
       syncPolicy:
         automated:
@@ -176,7 +178,7 @@ spec:
           - values.yaml
           - 'values-{{.name}}.yaml'
       destination:
-        server: '{{.server}}'
+        name: '{{.name}}'
         namespace: keycloak
       syncPolicy:
         automated:
@@ -226,7 +228,7 @@ spec:
           - values.yaml
           - 'values-{{.name}}.yaml'
       destination:
-        server: '{{.server}}'
+        name: '{{.name}}'
         namespace: client-app
       syncPolicy:
         automated:
