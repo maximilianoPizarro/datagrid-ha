@@ -4,7 +4,7 @@
 
 ```
 Paso 1 — Secret de config + passwords  → 1 Secret en 3 clusters + CHANGE_ME_*
-Paso 2 — Bootstrap (ACM + GitOps)      → hub-c + registrar clusters en Argo CD
+Paso 2 — Bootstrap (ACM + GitOps)      → hub-c + registrar en Argo CD y en ACM
 Paso 3 — oc apply -f applicationset-instance.yaml
 ```
 
@@ -144,6 +144,9 @@ EOF
 
 ### 2c. Registrar site-a y site-b en Argo CD
 
+Argo CD y ACM son registros **independientes**. Este paso solo habilita destinos
+del ApplicationSet; **no** hace aparecer los sitios en la consola ACM.
+
 ```bash
 ARGOCD_URL=$(oc -n openshift-gitops get route openshift-gitops-server -o jsonpath='{.spec.host}')
 argocd login $ARGOCD_URL --sso --grpc-web
@@ -157,6 +160,106 @@ argocd cluster list
 
 Copiar las Server URLs del output y pegarlas en `applicationset-instance.yaml` →
 `REPLACE_ME_SITE_A_SERVER` y `REPLACE_ME_SITE_B_SERVER`. Luego hacer push.
+
+### 2d. Registrar site-a y site-b en ACM (import)
+
+Sin este paso, ACM solo muestra `local-cluster` aunque Argo ya tenga `site-a` /
+`site-b`. El chart `acm-governance` (Paso 3) declara `ManagedCluster` +
+`ManagedClusterSet` `datagrid-sites`, pero el **join** requiere un
+`auto-import-secret` con token/API del spoke.
+
+Hacerlo **antes o justo al aplicar** el ApplicationSet (si GitOps ya creó los
+`ManagedCluster`, solo falta el secret de import).
+
+Nombres: los de `site-a-cluster-name` / `site-b-cluster-name` en el Secret
+(`site-a` / `site-b` por defecto).
+
+```bash
+# Contexto del hub
+oc config use-context hub-c
+
+# ClusterSet (si aún no existe; acm-governance también lo crea)
+oc apply -f - <<'EOF'
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSet
+metadata:
+  name: datagrid-sites
+spec:
+  clusterSelector:
+    selectorType: ExclusiveClusterSetLabel
+EOF
+
+# --- site-a ---
+oc apply -f - <<'EOF'
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: site-a
+  labels:
+    cloud: auto-detect
+    vendor: OpenShift
+    cluster.open-cluster-management.io/clusterset: datagrid-sites
+    role: active
+    site: site-a
+    name: site-a
+    traffic-weight: "50"
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60
+EOF
+oc create namespace site-a --dry-run=client -o yaml | oc apply -f -
+
+SITE_A_TOKEN=$(oc --context=site-a-context whoami -t)
+SITE_A_SERVER=$(oc --context=site-a-context config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+oc -n site-a create secret generic auto-import-secret \
+  --from-literal=autoImportRetry=5 \
+  --from-literal=token="$SITE_A_TOKEN" \
+  --from-literal=server="$SITE_A_SERVER" \
+  --dry-run=client -o yaml | oc apply -f -
+
+# --- site-b ---
+oc apply -f - <<'EOF'
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: site-b
+  labels:
+    cloud: auto-detect
+    vendor: OpenShift
+    cluster.open-cluster-management.io/clusterset: datagrid-sites
+    role: active
+    site: site-b
+    name: site-b
+    traffic-weight: "50"
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60
+EOF
+oc create namespace site-b --dry-run=client -o yaml | oc apply -f -
+
+SITE_B_TOKEN=$(oc --context=site-b-context whoami -t)
+SITE_B_SERVER=$(oc --context=site-b-context config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+oc -n site-b create secret generic auto-import-secret \
+  --from-literal=autoImportRetry=5 \
+  --from-literal=token="$SITE_B_TOKEN" \
+  --from-literal=server="$SITE_B_SERVER" \
+  --dry-run=client -o yaml | oc apply -f -
+
+# Esperar join (típicamente < 1 min)
+oc get managedcluster
+oc wait managedcluster/site-a --for=condition=ManagedClusterJoined=True --timeout=5m
+oc wait managedcluster/site-a --for=condition=ManagedClusterConditionAvailable=True --timeout=5m
+oc wait managedcluster/site-b --for=condition=ManagedClusterJoined=True --timeout=5m
+oc wait managedcluster/site-b --for=condition=ManagedClusterConditionAvailable=True --timeout=5m
+```
+
+Alternativa: secret tipo `kubernetes.io/kubeconfig` con key `kubeconfig` (kubeconfig
+completo del spoke) en lugar de `token` + `server`.
+
+| Registro | Dónde | Para qué |
+|----------|-------|----------|
+| `argocd cluster add` (2c) | secrets en `openshift-gitops` | destinos ApplicationSet |
+| `ManagedCluster` + `auto-import-secret` (2d) | ns `site-a` / `site-b` en hub | Klusterlet / consola ACM |
 
 ---
 
@@ -172,7 +275,7 @@ las waves dentro de un mismo chart Helm sí ordenan recursos):
 
 | Wave (meta) | Qué | Dónde |
 |-------------|-----|-------|
-| 1 | `acm-governance` (ManagedClusters, ClusterSet) | hub-c |
+| 1 | `acm-governance` (ManagedClusters, ClusterSet; import = Paso 2d) | hub-c |
 | 2 | `site-shared-*`, `datagrid-site-*` | site-a, site-b |
 | 3 | `rhbk-site-*` | site-a, site-b |
 | 4 | `edge-proxy` (OCP Routes 50/50) | hub-c |

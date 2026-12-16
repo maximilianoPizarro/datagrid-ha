@@ -79,28 +79,28 @@ spec:
         path: helm/site-shared
         site: site-a
         sync_wave: "2"
-        server: "REPLACE_ME_SITE_A_SERVER"
+        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
 
       - name: datagrid-site-a
         namespace: datagrid
         path: helm/datagrid
         site: site-a
         sync_wave: "2"
-        server: "REPLACE_ME_SITE_A_SERVER"   # ej: https://api.site-a.example.com:6443
+        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
 
       - name: rhbk-site-a
         namespace: keycloak
         path: helm/rhbk
         site: site-a
         sync_wave: "3"
-        server: "REPLACE_ME_SITE_A_SERVER"
+        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
 
       - name: client-app-site-a
         namespace: client-app
         path: helm/client-app
         site: site-a
         sync_wave: "5"
-        server: "REPLACE_ME_SITE_A_SERVER"
+        server: "https://api.ocp.gtwjs.sandbox100.opentlc.com:6443"
 
       # ── site-b ──────────────────────────────────────────────
       - name: site-shared-site-b
@@ -108,28 +108,28 @@ spec:
         path: helm/site-shared
         site: site-b
         sync_wave: "2"
-        server: "REPLACE_ME_SITE_B_SERVER"
+        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
 
       - name: datagrid-site-b
         namespace: datagrid
         path: helm/datagrid
         site: site-b
         sync_wave: "2"
-        server: "REPLACE_ME_SITE_B_SERVER"   # ej: https://api.site-b.example.com:6443
+        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
 
       - name: rhbk-site-b
         namespace: keycloak
         path: helm/rhbk
         site: site-b
         sync_wave: "3"
-        server: "REPLACE_ME_SITE_B_SERVER"
+        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
 
       - name: client-app-site-b
         namespace: client-app
         path: helm/client-app
         site: site-b
         sync_wave: "5"
-        server: "REPLACE_ME_SITE_B_SERVER"
+        server: "https://api.ocp.jgrcc.sandbox1903.opentlc.com:6443"
 
   template:
     metadata:

@@ -20,7 +20,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 ```bash
 # 1. cp config/datagrid-ha-config.yaml → .local.yaml, editar, oc apply en hub + sites
 #    + CHANGE_ME passwords en helm/*/values
-# 2. Bootstrap ACM + GitOps + registrar clusters (docs/03-runbook-install.md)
+# 2. Bootstrap ACM + GitOps + registrar en Argo CD y ACM (docs/03-runbook-install.md)
 # 3. Desplegar todo:
 oc apply -f applicationset-instance.yaml
 ```

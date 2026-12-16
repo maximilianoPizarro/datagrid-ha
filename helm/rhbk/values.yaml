@@ -42,14 +42,14 @@ resources:
 credentials:
   db:
     username: "keycloak"
-    password: "CHANGE_ME_KEYCLOAK_DB_PASSWORD"
+    password: "LabKeycloakDb123!"
 
 realm:
   clients:
     datagridHotrod:
-      secret: "CHANGE_ME_DG_HOTROD_SECRET"
+      secret: "LabDgOidcSecret123!"
     clientApp:
-      secret: "CHANGE_ME_CLIENT_APP_SECRET"
+      secret: "LabClientAppOidc123!"
 
 pdb:
   minAvailable: 1

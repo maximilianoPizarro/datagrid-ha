@@ -56,11 +56,11 @@ caches:
 # Para producción: cifrar con Sealed Secrets o usar ESO.
 credentials:
   developer:
-    password: "CHANGE_ME_DEVELOPER_PASSWORD"
+    password: "LabDevPass123!"
   admin:
-    password: "CHANGE_ME_ADMIN_PASSWORD"
+    password: "LabAdminPass123!"
   clientApp:
-    password: "CHANGE_ME_CLIENTAPP_PASSWORD"
+    password: "LabClientAppHotRod123!"
 
 # ── PDB ───────────────────────────────────────────────────────
 pdb:
