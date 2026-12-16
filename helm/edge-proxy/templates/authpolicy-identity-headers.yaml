@@ -1,0 +1,32 @@
+{{- if .Values.oidcPolicy.enabled }}
+# Merges identity claim → request headers for the landing (/whoami).
+# Auth itself stays on OIDCPolicy; this only adds success headers.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: client-app-identity-headers
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: client-app
+  defaults:
+    rules:
+      response:
+        success:
+          headers:
+            x-auth-username:
+              plain:
+                selector: auth.identity.preferred_username
+            x-auth-name:
+              plain:
+                selector: auth.identity.name
+            x-auth-email:
+              plain:
+                selector: auth.identity.email
+{{- end }}

@@ -26,6 +26,16 @@ data:
         server_name _;
         root /usr/share/nginx/html;
         location = /healthz { return 200 'ok'; add_header Content-Type text/plain; }
+        # Authorino injects x-auth-* from the JWT cookie (see edge AuthPolicy identity-headers).
+        location = /whoami {
+          default_type application/json;
+          add_header Cache-Control "no-store";
+          return 200 '{"username":"$http_x_auth_username","name":"$http_x_auth_name","email":"$http_x_auth_email"}';
+        }
+        location = /logout {
+          add_header Set-Cookie "jwt=; Domain=app.{{ include "client-app.hubSuffix" . }}; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" always;
+          return 302 "{{ include "client-app.authServerUrl" . }}/protocol/openid-connect/logout?client_id=client-app&post_logout_redirect_uri={{ include "client-app.hubAppUrl" . | urlquery }}";
+        }
         location / {
           try_files $uri /index.html;
         }
@@ -127,10 +137,33 @@ data:
           color: var(--muted); font-size: .85rem;
         }
         .meta code { color: #c5d4ea; }
+        .session {
+          display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+          margin: 0 0 1.25rem; padding: .75rem 1rem;
+          background: color-mix(in srgb, var(--card) 70%, #000);
+          border: 1px solid var(--line); border-radius: 12px;
+        }
+        .session .who { color: var(--ink); font-size: .95rem; }
+        .session .who strong { color: #fff; }
+        .session .who .muted { color: var(--muted); font-size: .85rem; }
+        .btn-logout {
+          appearance: none; border: 1px solid color-mix(in srgb, var(--accent) 60%, #fff);
+          background: color-mix(in srgb, var(--accent) 28%, transparent);
+          color: #ffd4d4; font-weight: 600; font-size: .9rem;
+          padding: .45rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none;
+        }
+        .btn-logout:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
       </style>
     </head>
     <body>
       <main>
+        <div class="session" id="session-bar" hidden>
+          <div class="who">
+            Sesión · <strong id="sess-user">…</strong>
+            <span class="muted" id="sess-detail"></span>
+          </div>
+          <a class="btn-logout" href="/logout">Cerrar sesión</a>
+        </div>
         <div class="brand">
           <h1>datagrid-ha</h1>
           <span class="site-pill">sitio · {{ $site }}</span>
@@ -160,15 +193,14 @@ data:
             <div class="status"><span class="dot ok"></span><span>Este pod · {{ $site }}</span></div>
           </article>
           <article class="card">
-            <h2>Login OIDC (AuthPolicy)</h2>
+            <h2>Login OIDC</h2>
             <p>
-              El edge del hub (Connectivity Link <code>AuthPolicy</code>) exige JWT
+              El edge del hub (Connectivity Link <code>OIDCPolicy</code>) exige JWT
               de Keycloak en <code>app.&lt;hub&gt;</code>. Sin token → redirect al IdP.
             </p>
-            <a class="url" href="{{ $app }}" target="_blank" rel="noopener">Abrir app (hub) → login</a>
             <p class="meta" style="margin-top:.75rem;border:0;padding:0">
               Usuario lab: <code>demo</code> · password en runbook / values
-              (<code>realm.demoUser</code> · probes <code>/probe/*</code> quedan públicos
+              (<code>realm.demoUser</code>
             </p>
           </article>
         </div>
@@ -178,6 +210,19 @@ data:
         </p>
       </main>
       <script>
+        async function loadSession() {
+          try {
+            const res = await fetch('/whoami', { credentials: 'same-origin', cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            const user = (data.username || '').trim();
+            if (!user || user === '-') return;
+            document.getElementById('session-bar').hidden = false;
+            document.getElementById('sess-user').textContent = user;
+            const bits = [data.name, data.email].filter(Boolean).filter(function (x) { return x !== '-'; });
+            document.getElementById('sess-detail').textContent = bits.length ? ' · ' + bits.join(' · ') : '';
+          } catch (e) { /* ignore */ }
+        }
         async function probe(name, path) {
           const dot = document.getElementById('dot-' + name);
           const txt = document.getElementById('txt-' + name);
@@ -186,7 +231,6 @@ data:
             const t = setTimeout(() => ctrl.abort(), 8000);
             const res = await fetch(path, { signal: ctrl.signal, redirect: 'follow' });
             clearTimeout(t);
-            // Any HTTP response from edge means connectivity; 503 = upstream down
             if (res.status >= 200 && res.status < 500 && res.status !== 503) {
               dot.className = 'dot ok';
               txt.textContent = 'Alcanzable (HTTP ' + res.status + ')';
@@ -202,6 +246,7 @@ data:
             txt.textContent = 'Sin respuesta desde este pod';
           }
         }
+        loadSession();
         probe('keycloak', '/probe/keycloak');
         probe('datagrid', '/probe/datagrid');
       </script>
