@@ -71,14 +71,12 @@ spec:
           value: {{ .Values.infinispan.serverList | quote }}
         - name: QUARKUS_INFINISPAN_CLIENT_CLIENT_INTELLIGENCE
           value: {{ .Values.infinispan.clientIntelligence | quote }}
-        - name: QUARKUS_INFINISPAN_CLIENT_USE_SSL
-          value: {{ .Values.infinispan.useSsl | quote }}
-        - name: QUARKUS_INFINISPAN_CLIENT_AUTH_USERNAME
+        - name: QUARKUS_INFINISPAN_CLIENT_USERNAME
           valueFrom:
             secretKeyRef:
               name: {{ .Values.infinispan.credentialsSecretName }}
               key: {{ .Values.infinispan.usernameKey }}
-        - name: QUARKUS_INFINISPAN_CLIENT_AUTH_PASSWORD
+        - name: QUARKUS_INFINISPAN_CLIENT_PASSWORD
           valueFrom:
             secretKeyRef:
               name: {{ .Values.infinispan.credentialsSecretName }}
