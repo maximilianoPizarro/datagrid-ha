@@ -29,3 +29,6 @@ rendered/
 /users.json
 /pw.json
 /srv.json
+
+# diagram renderer cache (fonts, generated HTML)
+tools/diagrams/.cache/
