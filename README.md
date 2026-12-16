@@ -3,6 +3,8 @@
 Repositorio GitOps para desplegar Red Hat Data Grid en alta disponibilidad
 sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 
+![Arquitectura de datagrid-ha: hub-c reparte el tráfico 50/50 entre site-a y site-b](docs/images/architecture-en.png)
+
 ## Documentación
 
 | # | Documento |
