@@ -46,7 +46,7 @@ caches:
   oidcTokens:
     maxCount: 50000
     lifespan: 300000
-    maxIdle: 300000
+    maxIdle: 240000       # must be < lifespan (ISPN000705)
 
 pdb:
   minAvailable: 1

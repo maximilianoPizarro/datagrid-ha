@@ -11,8 +11,8 @@ spec:
   name: sessions
   template: |
     <distributed-cache name="sessions" owners="2" mode="SYNC" statistics="true">
-      <expiration lifespan="{{ .Values.caches.sessions.lifespan }}"
-                  max-idle="{{ .Values.caches.sessions.maxIdle }}"
+      <expiration lifespan="{{ printf "%.0f" (.Values.caches.sessions.lifespan | float64) }}"
+                  max-idle="{{ printf "%.0f" (.Values.caches.sessions.maxIdle | float64) }}"
                   interval="60000"/>
       <memory max-count="{{ .Values.caches.sessions.maxCount }}" when-full="REMOVE"/>
       <encoding media-type="application/x-protostream"/>
@@ -30,8 +30,8 @@ spec:
   name: oidc-tokens
   template: |
     <distributed-cache name="oidc-tokens" owners="2" mode="SYNC" statistics="true">
-      <expiration lifespan="{{ .Values.caches.oidcTokens.lifespan }}"
-                  max-idle="{{ .Values.caches.oidcTokens.maxIdle }}"
+      <expiration lifespan="{{ printf "%.0f" (.Values.caches.oidcTokens.lifespan | float64) }}"
+                  max-idle="{{ printf "%.0f" (.Values.caches.oidcTokens.maxIdle | float64) }}"
                   interval="30000"/>
       <memory max-count="{{ .Values.caches.oidcTokens.maxCount }}" when-full="REMOVE"/>
       <encoding media-type="application/x-protostream"/>

@@ -53,7 +53,7 @@ caches:
   oidcTokens:
     maxCount: 100000
     lifespan: 300000      # 5 min (= accessTokenLifespan de Keycloak)
-    maxIdle: 300000
+    maxIdle: 240000       # must be < lifespan (ISPN000705)
 
 # ── Credenciales (CHANGE_ME antes de commit en producción) ────
 # Para producción: cifrar con Sealed Secrets o usar ESO.

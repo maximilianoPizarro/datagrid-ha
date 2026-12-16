@@ -58,7 +58,8 @@ spec:
       - "+"
       attributes:
         access.token.lifespan: "300"
-        # AuthPolicy 302 redirect is not a PKCE client; omit S256 requirement for lab.
+        # Do not set pkce.code.challenge.method — AuthPolicy 302 redirect has no code_challenge.
+        # KeycloakRealmImport does not clear a prior S256 attribute; strip via DB if reintroduced.
       protocolMappers:
       - name: roles-mapper
         protocol: openid-connect
