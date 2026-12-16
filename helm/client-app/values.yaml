@@ -3,12 +3,15 @@
 # Monolito (Quarkus) con OIDC + Hot Rod.
 # ═══════════════════════════════════════════════════════════════
 
+# Lab landing (HTML) hasta tener imagen Quarkus real. false → deployment Quarkus.
+landing:
+  enabled: true
+
 # ── Imagen ─────────────────────────────────────────────────────
 image:
-  # Placeholder público (OpenTLC). Sustituir por la app Quarkus+Hot Rod+OIDC real.
-  # (quay.io/infinispan/quarkus-quickstart es private → ImagePullBackOff)
-  repository: quay.io/openshifttest/hello-openshift
-  tag: "1.2.0"
+  # Landing: nginx. Quarkus: cambiar repo/tag y landing.enabled=false.
+  repository: quay.io/nginx/nginx-unprivileged
+  tag: "1.27"
   pullPolicy: IfNotPresent
 
 # ── Despliegue ─────────────────────────────────────────────────
@@ -32,11 +35,11 @@ config:
 # Para Quarkus native: bajar memory limit a 256Mi, cpu.limit a 500m.
 resources:
   requests:
-    cpu: "250m"
-    memory: "512Mi"
+    cpu: "50m"
+    memory: "64Mi"
   limits:
-    cpu: "1000m"
-    memory: "1Gi"
+    cpu: "500m"
+    memory: "256Mi"
 
 jvm:
   # Solo aplica si la imagen usa JVM (no native).
@@ -125,15 +128,15 @@ route:
 # Spring Boot Actuator: /actuator/health/liveness y /actuator/health/readiness.
 probes:
   liveness:
-    path: "/"   # hello-openshift; app real: /q/health/live
+    path: "/healthz"   # landing; Quarkus: /q/health/live
     port: 8080
-    initialDelaySeconds: 10
+    initialDelaySeconds: 5
     periodSeconds: 10
     failureThreshold: 3
   readiness:
-    path: "/"
+    path: "/healthz"
     port: 8080
-    initialDelaySeconds: 5
+    initialDelaySeconds: 2
     periodSeconds: 5
     failureThreshold: 3
 

@@ -12,7 +12,7 @@ metadata:
 data:
   application.properties: |
     # ── OIDC ──────────────────────────────────────────────────────
-    quarkus.oidc.auth-server-url={{ .Values.oidc.authServerUrl }}
+    quarkus.oidc.auth-server-url={{ include "client-app.authServerUrl" . }}
     quarkus.oidc.client-id={{ .Values.oidc.clientId }}
     quarkus.oidc.application-type={{ .Values.oidc.applicationType }}
     quarkus.oidc.authentication.scopes={{ .Values.oidc.scopes }}

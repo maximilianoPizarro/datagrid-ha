@@ -20,16 +20,16 @@ spec:
       labels:
         {{- include "client-app.selectorLabels" . | nindent 8 }}
       annotations:
-        # Fuerza redeploy si cambia el ConfigMap de config
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.landing.enabled }}
+        checksum/landing: {{ include (print $.Template.BasePath "/landing-configmap.yaml") . | sha256sum }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "client-app.fullname" . }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-
-      # ── Anti-affinity ──────────────────────────────────────────
       {{- if .Values.podAntiAffinity.enabled }}
       affinity:
         podAntiAffinity:
@@ -46,34 +46,26 @@ spec:
                   {{- include "client-app.selectorLabels" . | nindent 18 }}
               topologyKey: topology.kubernetes.io/zone
       {{- end }}
-
       containers:
       - name: client-app
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
-
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
-            drop:
-            - ALL
+            drop: ["ALL"]
           runAsNonRoot: true
-
         ports:
         - name: http
           containerPort: {{ .Values.service.port }}
           protocol: TCP
+        {{- if not .Values.landing.enabled }}
         - name: https
           containerPort: {{ .Values.service.httpsPort }}
           protocol: TCP
-
-        # ── Variables de entorno ──────────────────────────────────
         env:
-        # JVM heap (si es imagen JVM, no native)
         - name: JAVA_OPTS_APPEND
           value: "-Xms{{ .Values.jvm.xms }} -Xmx{{ .Values.jvm.xmx }} -XX:+UseG1GC"
-
-        # OIDC — env vars leídas por Quarkus (también por Spring Boot con adaptación)
         - name: QUARKUS_OIDC_AUTH_SERVER_URL
           value: {{ include "client-app.authServerUrl" . | quote }}
         - name: QUARKUS_OIDC_CLIENT_ID
@@ -83,8 +75,6 @@ spec:
             secretKeyRef:
               name: {{ .Values.oidc.clientSecretName }}
               key: {{ .Values.oidc.clientSecretKey }}
-
-        # Data Grid — credenciales desde Secret de bootstrap
         - name: QUARKUS_INFINISPAN_CLIENT_AUTH_USERNAME
           valueFrom:
             secretKeyRef:
@@ -95,28 +85,35 @@ spec:
             secretKeyRef:
               name: {{ .Values.infinispan.credentialsSecretName }}
               key: {{ .Values.infinispan.passwordKey }}
-
-        # Rutas del truststore (montado como ConfigMap → CA bundle)
         - name: QUARKUS_INFINISPAN_CLIENT_TRUST_STORE
           value: "{{ .Values.infinispan.trustStorePath }}"
         - name: QUARKUS_INFINISPAN_CLIENT_TRUST_STORE_TYPE
           value: "{{ .Values.infinispan.trustStoreType }}"
-
-        # ── ConfigMap montado como archivo properties ─────────────
-        envFrom: []
-
-        # ── Volúmenes ─────────────────────────────────────────────
+        {{- end }}
         volumeMounts:
-        # application.properties de la app (config no sensible)
+        {{- if .Values.landing.enabled }}
+        - name: landing
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html
+          readOnly: true
+        - name: landing
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: run
+          mountPath: /var/run
+        - name: cache
+          mountPath: /var/cache/nginx
+        {{- else }}
         - name: app-config
           mountPath: /deployments/config
           readOnly: true
-        # CA bundle del Service CA (inyectado por OCP automáticamente)
         - name: datagrid-ca
           mountPath: /etc/datagrid-tls
           readOnly: true
-
-        # ── Health checks ─────────────────────────────────────────
+        {{- end }}
         livenessProbe:
           httpGet:
             path: {{ .Values.probes.liveness.path }}
@@ -125,7 +122,6 @@ spec:
           initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
           periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
           failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
-
         readinessProbe:
           httpGet:
             path: {{ .Values.probes.readiness.path }}
@@ -134,19 +130,27 @@ spec:
           initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
           periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
           failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
-
-        # ── Recursos ──────────────────────────────────────────────
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
-
       volumes:
+      {{- if .Values.landing.enabled }}
+      - name: landing
+        configMap:
+          name: {{ include "client-app.fullname" . }}-landing
+      - name: tmp
+        emptyDir: {}
+      - name: run
+        emptyDir: {}
+      - name: cache
+        emptyDir: {}
+      {{- else }}
       - name: app-config
         configMap:
           name: {{ include "client-app.fullname" . }}-config
       - name: datagrid-ca
         configMap:
           name: {{ include "client-app.fullname" . }}-datagrid-cabundle
-          # OCP inyecta la clave "service-ca.crt" automáticamente
           items:
           - key: service-ca.crt
             path: service-ca.crt
+      {{- end }}

@@ -59,11 +59,31 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{- define "client-app.hubSuffix" -}}
+{{- include "client-app.configValue" (list . "hub-route-suffix") -}}
+{{- end -}}
+
 {{- define "client-app.authServerUrl" -}}
-{{- printf "https://keycloak.%s/realms/datagrid" (include "client-app.configValue" (list . "hub-route-suffix")) -}}
+{{- printf "https://keycloak.%s/realms/datagrid" (include "client-app.hubSuffix" .) -}}
+{{- end -}}
+
+{{- define "client-app.hubKeycloakUrl" -}}
+{{- printf "https://keycloak.%s/" (include "client-app.hubSuffix" .) -}}
+{{- end -}}
+
+{{- define "client-app.hubDatagridUrl" -}}
+{{- printf "https://datagrid.%s/" (include "client-app.hubSuffix" .) -}}
+{{- end -}}
+
+{{- define "client-app.hubAppUrl" -}}
+{{- printf "https://app.%s/" (include "client-app.hubSuffix" .) -}}
 {{- end -}}
 
 {{- define "client-app.routeHost" -}}
 {{- $suffixKey := printf "%s-route-suffix" .Values.config.site -}}
 {{- printf "app.%s" (include "client-app.configValue" (list . $suffixKey)) -}}
+{{- end -}}
+
+{{- define "client-app.siteDisplay" -}}
+{{- .Values.config.site | default .Release.Name -}}
 {{- end -}}

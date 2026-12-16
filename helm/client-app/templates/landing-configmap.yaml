@@ -1,0 +1,196 @@
+{{- if .Values.landing.enabled }}
+{{- $site := include "client-app.siteDisplay" . }}
+{{- $kc := include "client-app.hubKeycloakUrl" . }}
+{{- $dg := include "client-app.hubDatagridUrl" . }}
+{{- $app := include "client-app.hubAppUrl" . }}
+{{- $auth := include "client-app.authServerUrl" . }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "client-app.fullname" . }}-landing
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "client-app.labels" . | nindent 4 }}
+data:
+  nginx.conf: |
+    worker_processes auto;
+    error_log /dev/stderr warn;
+    pid /tmp/nginx.pid;
+    events { worker_connections 128; }
+    http {
+      access_log /dev/stdout;
+      server {
+        listen {{ .Values.service.port }};
+        server_name _;
+        root /usr/share/nginx/html;
+        location = /healthz { return 200 'ok'; add_header Content-Type text/plain; }
+        location / {
+          try_files $uri /index.html;
+        }
+        # Same-origin probes → hub edge (avoids browser CORS)
+        location /probe/keycloak {
+          proxy_http_version 1.1;
+          proxy_ssl_server_name on;
+          proxy_ssl_verify off;
+          proxy_pass {{ trimSuffix "/" $kc }}/;
+          proxy_set_header Host keycloak.{{ include "client-app.hubSuffix" . }};
+        }
+        location /probe/datagrid {
+          proxy_http_version 1.1;
+          proxy_ssl_server_name on;
+          proxy_ssl_verify off;
+          proxy_pass {{ trimSuffix "/" $dg }}/;
+          proxy_set_header Host datagrid.{{ include "client-app.hubSuffix" . }};
+        }
+      }
+    }
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <title>datagrid-ha · {{ $site }}</title>
+      <style>
+        :root {
+          --bg0: #0f1419;
+          --bg1: #1a2332;
+          --ink: #e8eef7;
+          --muted: #8b9bb4;
+          --accent: #ee0000;
+          --ok: #3dd68c;
+          --bad: #f76e6e;
+          --warn: #f5a524;
+          --card: #243044;
+          --line: #334155;
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          min-height: 100vh;
+          font-family: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+          color: var(--ink);
+          background:
+            radial-gradient(1200px 600px at 10% -10%, #3a1520 0%, transparent 55%),
+            radial-gradient(900px 500px at 100% 0%, #132a4a 0%, transparent 50%),
+            linear-gradient(165deg, var(--bg0), var(--bg1));
+        }
+        main { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
+        .brand {
+          display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap;
+          margin-bottom: .35rem;
+        }
+        .brand h1 {
+          font-family: "Red Hat Display", "Segoe UI", sans-serif;
+          font-weight: 700; font-size: clamp(1.75rem, 4vw, 2.4rem);
+          letter-spacing: -.02em; margin: 0;
+        }
+        .site-pill {
+          display: inline-flex; align-items: center; gap: .4rem;
+          padding: .35rem .75rem; border-radius: 999px;
+          background: color-mix(in srgb, var(--accent) 22%, transparent);
+          border: 1px solid color-mix(in srgb, var(--accent) 55%, #fff);
+          color: #ffd4d4; font-weight: 600; font-size: .9rem;
+        }
+        .lede { color: var(--muted); margin: 0 0 1.75rem; max-width: 40rem; line-height: 1.5; }
+        .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+        .card {
+          background: color-mix(in srgb, var(--card) 88%, #000);
+          border: 1px solid var(--line);
+          border-radius: 14px; padding: 1.1rem 1.2rem;
+          box-shadow: 0 12px 40px rgba(0,0,0,.25);
+        }
+        .card h2 { margin: 0 0 .35rem; font-size: 1.05rem; }
+        .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+        .url {
+          display: block; margin-top: .75rem; padding: .55rem .7rem;
+          background: #0d121a; border-radius: 8px; border: 1px solid var(--line);
+          font-family: ui-monospace, Consolas, monospace; font-size: .78rem;
+          color: #b6d4ff; word-break: break-all; text-decoration: none;
+        }
+        .url:hover { border-color: #5b8def; }
+        .status {
+          margin-top: .85rem; display: flex; align-items: center; gap: .5rem;
+          font-size: .88rem; font-weight: 600;
+        }
+        .dot {
+          width: .65rem; height: .65rem; border-radius: 50%;
+          background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent);
+        }
+        .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+        .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 25%, transparent); }
+        .meta {
+          margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line);
+          color: var(--muted); font-size: .85rem;
+        }
+        .meta code { color: #c5d4ea; }
+      </style>
+    </head>
+    <body>
+      <main>
+        <div class="brand">
+          <h1>datagrid-ha</h1>
+          <span class="site-pill">sitio · {{ $site }}</span>
+        </div>
+        <p class="lede">
+          Landing de lab en <strong>{{ $site }}</strong>. Keycloak y Data Grid REST
+          se resuelven por el <em>edge del hub</em> (Connectivity Link), no por hostnames del spoke.
+        </p>
+        <div class="grid">
+          <article class="card" id="card-keycloak">
+            <h2>Keycloak (hub)</h2>
+            <p>OIDC issuer / consola vía edge hub.</p>
+            <a class="url" href="{{ $kc }}" target="_blank" rel="noopener">{{ $kc }}</a>
+            <p class="url" style="color:var(--muted);margin-top:.45rem">realm: {{ $auth }}</p>
+            <div class="status"><span class="dot" id="dot-keycloak"></span><span id="txt-keycloak">Comprobando…</span></div>
+          </article>
+          <article class="card" id="card-datagrid">
+            <h2>Data Grid REST (hub)</h2>
+            <p>API REST balanceada 50/50 desde el hub hacia los sitios.</p>
+            <a class="url" href="{{ $dg }}" target="_blank" rel="noopener">{{ $dg }}</a>
+            <div class="status"><span class="dot" id="dot-datagrid"></span><span id="txt-datagrid">Comprobando…</span></div>
+          </article>
+          <article class="card">
+            <h2>App vía hub</h2>
+            <p>Misma app publicada en el hostname público del hub.</p>
+            <a class="url" href="{{ $app }}" target="_blank" rel="noopener">{{ $app }}</a>
+            <div class="status"><span class="dot ok"></span><span>Este pod · {{ $site }}</span></div>
+          </article>
+        </div>
+        <p class="meta">
+          Hot Rod local (app real): <code>{{ .Values.infinispan.serverList }}</code>
+          · probes same-origin <code>/probe/keycloak</code> y <code>/probe/datagrid</code>
+        </p>
+      </main>
+      <script>
+        async function probe(name, path) {
+          const dot = document.getElementById('dot-' + name);
+          const txt = document.getElementById('txt-' + name);
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 8000);
+            const res = await fetch(path, { signal: ctrl.signal, redirect: 'follow' });
+            clearTimeout(t);
+            // Any HTTP response from edge means connectivity; 503 = upstream down
+            if (res.status >= 200 && res.status < 500 && res.status !== 503) {
+              dot.className = 'dot ok';
+              txt.textContent = 'Alcanzable (HTTP ' + res.status + ')';
+            } else if (res.status === 503) {
+              dot.className = 'dot bad';
+              txt.textContent = 'Edge OK, backend 503 (¿operator/spoke?)';
+            } else {
+              dot.className = 'dot warn';
+              txt.textContent = 'HTTP ' + res.status;
+            }
+          } catch (e) {
+            dot.className = 'dot bad';
+            txt.textContent = 'Sin respuesta desde este pod';
+          }
+        }
+        probe('keycloak', '/probe/keycloak');
+        probe('datagrid', '/probe/datagrid');
+      </script>
+    </body>
+    </html>
+{{- end }}
