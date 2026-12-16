@@ -38,7 +38,7 @@ cp config/datagrid-ha-config.yaml config/datagrid-ha-config.local.yaml
 | `hub-route-suffix` | `apps.hub-c.example.com` |
 | `site-a-route-suffix` / `site-b-route-suffix` | `apps.site-a.example.com` |
 | `site-a-cluster-name` / `site-b-cluster-name` | nombres ManagedCluster ACM |
-| `postgres-host-site-a` / `postgres-host-site-b` | hosts Postgres |
+| `postgres-host-site-a` / `postgres-host-site-b` | Service DNS in-cluster, ej. `postgres.keycloak.svc.cluster.local` |
 
 Aplicar **en los tres clusters** (el Secret debe existir **antes** del sync de Argo):
 
