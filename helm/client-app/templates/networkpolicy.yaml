@@ -56,7 +56,7 @@ spec:
 ---
 # Egress: la app necesita salir a:
 #   - Data Grid (puerto 11222) en el namespace datagrid
-#   - Keycloak (puerto 443) a través del router (inter-cluster vía HAProxy)
+#   - Keycloak (puerto 443) a través del edge proxy del hub (inter-cluster)
 # El egress por defecto en OCP está permitido salvo que se configure EgressNetworkPolicy.
 # Si se quiere egress restrictivo, descomentar y ajustar:
 #

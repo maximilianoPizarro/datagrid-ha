@@ -5,12 +5,10 @@ description: >
   y usa Data Grid como cache vía Hot Rod (conexión directa al cluster del sitio).
 type: application
 version: 0.1.0
-appVersion: "1.0.0"  # TODO: versión de la imagen de la aplicación
+appVersion: "1.0.0"
 keywords:
 - datagrid
 - keycloak
 - oidc
 - hotrod
 - quarkus
-maintainers:
-- name: TODO

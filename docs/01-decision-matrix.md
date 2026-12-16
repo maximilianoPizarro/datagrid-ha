@@ -44,7 +44,7 @@
 | Complejidad operativa | ❌ Alta | ✅ Baja |
 | **Decisión** | — | ✅ **ELEGIDA** |
 
-**Justificación:** decisión del usuario; elimina la complejidad de la DB replicada. Las sticky sessions en HAProxy (cookie `SERVERID`) minimizan las re-autenticaciones.
+**Justificación:** decisión del usuario; elimina la complejidad de la DB replicada. El balance `source` en la Route de Keycloak del hub minimiza las re-autenticaciones al cambiar de backend.
 
 ---
 

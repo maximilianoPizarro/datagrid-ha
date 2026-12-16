@@ -68,7 +68,7 @@ oidc:
   applicationType: "web-app"
   # Scopes adicionales solicitados en el token
   scopes: "openid profile email roles"
-  # TLS: verificar el certificado del servidor Keycloak (HAProxy)
+  # TLS: verificar el certificado del servidor Keycloak (edge proxy / hub)
   tlsVerification: "required"
   # Path del CA bundle del cluster (OpenShift inyecta el CA en el pod con la anotación)
   caBundlePath: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
@@ -76,7 +76,7 @@ oidc:
 # ── Data Grid — Hot Rod (conexión directa al cluster del sitio) ─
 # La app se despliega en site-a y site-b junto a su cluster DG local.
 # Usar intelligence=TOPOLOGY_AWARE para acceder al owner del dato directamente.
-# (Diferente del cliente externo que usa BASIC via HAProxy.)
+# (Diferente del cliente externo que usa BASIC vía edge proxy del hub.)
 infinispan:
   # Dirección del servicio DG dentro del mismo cluster OCP.
   # El Operator crea el Service con nombre <infinispan-cr-name>:11222.

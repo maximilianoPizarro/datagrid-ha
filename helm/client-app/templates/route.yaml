@@ -1,7 +1,7 @@
 # OpenShift Route — exposición externa de la app cliente.
 # termination=reencrypt: el router OCP termina TLS desde el cliente y
 # re-establece TLS hacia el pod (usando el cert del Service CA inyectado arriba).
-# Esto permite que el HAProxy del hub haga health checks HTTP al path /q/health/ready.
+# Esto permite que el edge proxy del hub haga health checks HTTP al path /q/health/ready.
 {{- if .Values.route.enabled }}
 ---
 apiVersion: route.openshift.io/v1

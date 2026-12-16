@@ -113,17 +113,18 @@ datos_unicos (GiB) ≈ Xmx_GiB × pods / owners × 0.70
 
 ---
 
-## Sizing del hub-c (ACM + Argo CD + HAProxy)
+## Sizing del hub-c (ACM + Argo CD + edge Routes)
 
 El hub no ejecuta Data Grid ni Keycloak, solo componentes de plataforma.
+El edge usa OpenShift Router (IngressController) + chart `helm/edge-proxy` (Routes/ExternalName; overhead bajo).
 
 | Componente | CPU req | RAM req |
 |-----------|---------|---------|
 | ACM hub (MultiClusterHub) | ~2000m | ~4 GiB |
 | Argo CD (OpenShift GitOps) | ~500m | ~1 GiB |
-| HAProxy Ingress (2 réplicas) | ~400m | ~512 MiB |
+| IngressController / edge-proxy Routes | incluido en plataforma | — |
 | Monitoring, logging, etc. | ~500m | ~1 GiB |
-| **Total hub** | **~3400m** | **~6.5 GiB** |
+| **Total hub** | **~3000m** | **~6 GiB** |
 
 **Instancias hub-c recomendadas:**
 

@@ -122,7 +122,7 @@ oc-h -n openshift-ingress get pods -w
 **⚠ Escenario más crítico — RIESGO RESIDUAL:**
 
 ```bash
-# Efecto: TODO el tráfico de servicio se interrumpe (el NodePort/VIP es en hub-c).
+# Efecto: TODO el tráfico de servicio se interrumpe (las Routes del edge están en hub-c).
 # Gestión ACM: los clusters continúan operando pero no se aplican cambios GitOps.
 
 # Verificar que site-a y site-b siguen operando internamente:

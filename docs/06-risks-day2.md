@@ -79,23 +79,16 @@ o incrementar el peso gradualmente antes de drenar.
 
 ---
 
-### R-04: Hot Rod — TLS pass-through y configuración del cliente
+### R-04: Hot Rod — clientes in-cluster vs externos
 
-**Impacto:** Los clientes Hot Rod deben usar `intelligence=BASIC` para trabajar con el proxy.
-Si usan `intelligence=HASH` o `TOPOLOGY_AWARE`, intentan conectar directamente a los pods
-(que no son accesibles desde fuera del cluster) → error de conexión.
+**Impacto:** En esta arquitectura, `client-app` usa Hot Rod **local al sitio**
+(`datagrid-cluster.datagrid.svc:11222`, `intelligence=TOPOLOGY_AWARE`).
+No hay proxy Hot Rod central en hub-c.
 
-**Acción:** Configurar el cliente Hot Rod:
-```java
-ConfigurationBuilder builder = new ConfigurationBuilder();
-builder.addServer()
-  .host("datagrid.hub-c.example.com")
-  .port(30222)  // NodePort de Hot Rod
-  .security()
-    .ssl().enabled(true)
-    .trustStorePath("/path/to/truststore.jks");  // Cert del proxy
-builder.clientIntelligence(ClientIntelligence.BASIC);
-```
+**Acción:**
+- Apps en el mismo cluster: Service DNS + `TOPOLOGY_AWARE` (como `helm/client-app`).
+- Clientes externos: exponer la Route passthrough de cada sitio y listar servidores por sitio;
+  si se usa un proxy TCP central en el futuro, ahí sí aplica `intelligence=BASIC`.
 
 ---
 
