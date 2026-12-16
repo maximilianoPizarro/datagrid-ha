@@ -1,6 +1,7 @@
 # ═══════════════════════════════════════════════════════════════
 # values.yaml — acm-governance
 # EDITAR: clusters[*].name con los nombres reales de los ManagedClusters
+# OLM de DG/RHBK: lo instalan helm/datagrid y helm/rhbk (no Policy ACM).
 # ═══════════════════════════════════════════════════════════════
 
 gitopsNamespace: openshift-gitops
@@ -17,11 +18,3 @@ clusters:
 - name: "REPLACE_ME_SITE_B_CLUSTER_NAME"   # ej: site-b, cluster-prod-west
   site: site-b
   trafficWeight: "50"
-
-operators:
-  datagrid:
-    channel: 8.6.x
-    installPlanApproval: Manual
-  rhbk:
-    channel: stable-v26
-    installPlanApproval: Manual
