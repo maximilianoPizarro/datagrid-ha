@@ -16,6 +16,7 @@ spec:
   http:
     httpEnabled: false
     httpsPort: 8443
+    tlsSecret: keycloak-tls
   ingress:
     enabled: false
   db:
@@ -41,8 +42,8 @@ spec:
     value: ispn
   - name: cache-stack
     value: kubernetes
-  - name: proxy
-    value: edge
+  - name: proxy-headers
+    value: xforwarded
   features:
     enabled:
     - persistent-user-sessions
