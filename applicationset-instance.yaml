@@ -3,15 +3,13 @@
 # Punto de entrada único — aplicar UNA VEZ después del bootstrap:
 #   oc apply -f applicationset-instance.yaml
 #
-# ANTES de aplicar:
-#   1. Paso 1: oc apply -f config/datagrid-ha-config.local.yaml en hub + sites
-#   2. Registrar site-a y site-b en Argo CD (Paso 2c) + ACM import (Paso 2d)
-#   3. Placement active-datagrid-sites (lo crea acm-governance) debe seleccionar
-#      site-a/site-b — la consola ACM exige clusterDecisionResource para
-#      pintar "Multiple Clusters" en verde.
+# Sites: un ApplicationSet por componente con clusterDecisionResource
+# en generators[0] (la consola ACM solo mira ese path para "Multiple Clusters").
+# Placement: active-datagrid-sites (acm-governance) → site-a / site-b.
+# Argo cluster secrets deben llamarse igual que ManagedCluster (site-a, site-b).
 # ═══════════════════════════════════════════════════════════════
 
-# ── Componentes del hub-c ─────────────────────────────────────
+# ── Hub (solo local-cluster) ──────────────────────────────────
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -57,63 +55,81 @@ spec:
         - SkipDryRunOnMissingResource=true
         - RespectIgnoreDifferences=true
 
-# ── Componentes de site-a y site-b ───────────────────────────
-# matrix: Placement (ACM) × componentes. Destino = {{.server}} / nombre Argo = {{.name}}
-# (PlacementDecision.clusterName debe coincidir con secrets Argo site-a / site-b).
+# ── Sites: Placement × componente (generators[0] = clusterDecisionResource) ──
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: datagrid-ha-sites
+  name: datagrid-ha-site-shared
   namespace: openshift-gitops
 spec:
   goTemplate: true
   generators:
-  - matrix:
-      generators:
-      - clusterDecisionResource:
-          configMapRef: acm-placement
-          labelSelector:
-            matchLabels:
-              cluster.open-cluster-management.io/placement: active-datagrid-sites
-          requeueAfterSeconds: 180
-      - list:
-          elements:
-          - component: site-shared
-            namespace: site-shared
-            path: helm/site-shared
-            sync_wave: "2"
-          - component: datagrid
-            namespace: datagrid
-            path: helm/datagrid
-            sync_wave: "2"
-          - component: rhbk
-            namespace: keycloak
-            path: helm/rhbk
-            sync_wave: "3"
-          - component: client-app
-            namespace: client-app
-            path: helm/client-app
-            sync_wave: "5"
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
   template:
     metadata:
-      # ej: datagrid-site-a  (component + ManagedCluster/Argo name)
-      name: '{{.component}}-{{.name}}'
+      name: 'site-shared-{{.name}}'
       annotations:
-        argocd.argoproj.io/sync-wave: '{{.sync_wave}}'
+        argocd.argoproj.io/sync-wave: "2"
     spec:
       project: default
       source:
         repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
         targetRevision: main
-        path: '{{.path}}'
+        path: helm/site-shared
         helm:
           valueFiles:
           - values.yaml
-          - 'values-{{.name}}.yaml'   # values-site-a.yaml
+          - 'values-{{.name}}.yaml'
       destination:
         server: '{{.server}}'
-        namespace: '{{.namespace}}'
+        namespace: site-shared
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+        - CreateNamespace=true
+        - SkipDryRunOnMissingResource=true
+        - RespectIgnoreDifferences=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid-ha-datagrid
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: 'datagrid-{{.name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
+        targetRevision: main
+        path: helm/datagrid
+        helm:
+          valueFiles:
+          - values.yaml
+          - 'values-{{.name}}.yaml'
+      destination:
+        server: '{{.server}}'
+        namespace: datagrid
       syncPolicy:
         automated:
           selfHeal: true
@@ -129,6 +145,48 @@ spec:
         - /status
         - /metadata/labels
         - /metadata/annotations
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid-ha-rhbk
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: 'rhbk-{{.name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "3"
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
+        targetRevision: main
+        path: helm/rhbk
+        helm:
+          valueFiles:
+          - values.yaml
+          - 'values-{{.name}}.yaml'
+      destination:
+        server: '{{.server}}'
+        namespace: keycloak
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+        - CreateNamespace=true
+        - SkipDryRunOnMissingResource=true
+        - RespectIgnoreDifferences=true
+      ignoreDifferences:
       - group: k8s.keycloak.org
         kind: KeycloakRealmImport
         jqPathExpressions:
@@ -137,6 +195,48 @@ spec:
         kind: Keycloak
         jsonPointers:
         - /status
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: datagrid-ha-client-app
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  generators:
+  - clusterDecisionResource:
+      configMapRef: acm-placement
+      labelSelector:
+        matchLabels:
+          cluster.open-cluster-management.io/placement: active-datagrid-sites
+      requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: 'client-app-{{.name}}'
+      annotations:
+        argocd.argoproj.io/sync-wave: "5"
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/maximilianoPizarro/datagrid-ha.git'
+        targetRevision: main
+        path: helm/client-app
+        helm:
+          valueFiles:
+          - values.yaml
+          - 'values-{{.name}}.yaml'
+      destination:
+        server: '{{.server}}'
+        namespace: client-app
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+        - CreateNamespace=true
+        - SkipDryRunOnMissingResource=true
+        - RespectIgnoreDifferences=true
+      ignoreDifferences:
       - group: ""
         kind: ConfigMap
         jqPathExpressions:

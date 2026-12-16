@@ -284,13 +284,14 @@ completo del spoke) en lugar de `token` + `server`.
 
 ## Paso 3 — Aplicar el ApplicationSet (1 comando)
 
-`datagrid-ha-sites` usa **matrix** = Placement `active-datagrid-sites`
-(`clusterDecisionResource`) × lista de componentes. Así la topología ACM pinta
-**Multiple Clusters** en verde. Prerrequisitos: ConfigMap `acm-placement`,
-GitOpsCluster, RBAC del ApplicationSet controller (chart `acm-governance`) y
-nombres Argo `site-a`/`site-b` = `ManagedCluster` / PlacementDecision.
+Sites: un ApplicationSet por componente (`datagrid-ha-datagrid`, `-rhbk`,
+`-client-app`, `-site-shared`) con `clusterDecisionResource` en **generators[0]**
+(Placement `active-datagrid-sites`). La consola ACM solo lee ese path para
+pintar **Multiple Clusters**. Prerrequisitos: ConfigMap `acm-placement` + RBAC
+(chart `acm-governance`); nombres Argo = ManagedCluster (`site-a` / `site-b`).
 
-`datagrid-ha-hub` sigue con generador **list** (solo hub local).
+`datagrid-ha-hub` usa generador **list** (solo hub). No hace falta GitOpsCluster
+si los clusters ya están en Argo (`argocd cluster add`).
 
 ```bash
 oc apply -f applicationset-instance.yaml
