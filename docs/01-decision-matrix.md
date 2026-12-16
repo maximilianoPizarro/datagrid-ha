@@ -19,23 +19,16 @@
 
 ## 2. Edge balancer: comparación de opciones
 
-| Criterio | HAProxy Ingress (haproxytech) | Envoy Gateway (envoyproxy) | NGINX OSS (ingress-nginx) |
-|----------|------------------------------|---------------------------|--------------------------|
-| Health checks TCP activos | ✅ Nativos (`option tcp-check`) | ✅ Via xDS | ⚠ Limitados en OSS |
-| Health checks HTTP activos | ✅ `option httpchk` | ✅ BackendTLSPolicy | ⚠ Solo passive |
-| TCP passthrough (Hot Rod) | ✅ `mode tcp` nativo | ✅ TCPRoute (Gateway API) | ⚠ Via ConfigMap tcp-services |
-| Backends externos al cluster | ✅ ExternalName Service | ✅ Backend resource | ✅ ExternalName Service |
-| Pesos parametrizables GitOps | ✅ Annotation / ConfigMap | ✅ BackendTrafficPolicy | ⚠ Limitado en OSS |
-| Madurez en edge proxying | ✅ Alta (10+ años) | ⚠ Media (2022+) | ✅ Alta |
-| Chart oficial del proyecto | ✅ haproxytech/helm-charts | ✅ envoyproxy/gateway-helm | ✅ ingress-nginx/ingress-nginx |
-| Licencia | ✅ Apache 2.0 | ✅ Apache 2.0 | ✅ Apache 2.0 |
-| Soporte Red Hat | ❌ Community only | ❌ Community only | ❌ Community only |
-| **Decisión** | ✅ **ELEGIDA** | — | — |
+| Criterio | OpenShift Router (nativo) | Envoy Gateway / Kuadrant | Community HAProxy Ingress |
+|----------|---------------------------|--------------------------|---------------------------|
+| Health checks | ✅ IngressController | ✅ Via policies / xDS | ✅ Nativos |
+| Backends externos (spoke Routes) | ✅ ExternalName + Route `alternateBackends` | ✅ Backend / HTTPRoute | ✅ ExternalName |
+| Pesos parametrizables GitOps | ✅ `weight` en Route / values Helm | ✅ BackendTrafficPolicy | ✅ Annotations |
+| Hot Rod vía hub | ⚠ No (app usa Hot Rod local al sitio) | ✅ TCPRoute (futuro) | ✅ `mode tcp` |
+| Soporte Red Hat | ✅ Sí | ⚠ Parcial / roadmap | ❌ Community only |
+| **Decisión** | ✅ **ELEGIDA** | Futuro Connectivity Link | Descartada |
 
-**Justificación:** health checks TCP/HTTP activos nativos es el criterio más crítico para Hot Rod. HAProxy es la opción más madura y documentada para este patrón de edge proxy con backends externos.
-
-> ⚠ **Límite de soporte:** `haproxytech/haproxy-ingress` no está en el catálogo de Red Hat.
-> En incidentes relacionados con este componente, Red Hat derivará al upstream del proyecto.
+**Justificación:** edge soportado por Red Hat sin chart community; pesos en `helm/edge-proxy/values.yaml`; Hot Rod queda local al sitio (client-app + DG en el mismo cluster).
 
 ---
 

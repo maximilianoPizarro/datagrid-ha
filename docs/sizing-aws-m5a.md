@@ -178,12 +178,12 @@ El hub no ejecuta Data Grid ni Keycloak, solo componentes de plataforma.
 
 ---
 
-## Overlay patches por tier
+## Sizing por tier (Helm)
 
-Los siguientes patches de Kustomize están disponibles en `overlays/site-{a,b}/datagrid/`:
-- `infinispan-patch.yaml` → Tier M (base, default)
+Ajustar recursos en `helm/datagrid/values.yaml` (o overrides `values-site-*.yaml`).
+Defaults actuales ≈ Tier M.
 
-Para cambiar al Tier S o L, copiar el patch de abajo en el overlay del sitio:
+Ejemplo Tier S:
 
 ```yaml
 # Tier S (m5a.2xlarge):

@@ -8,8 +8,7 @@ Paso 2 — Bootstrap (ACM + GitOps)     → hub-c + registrar clusters en Argo C
 Paso 3 — oc apply -f applicationset-instance.yaml   → Argo CD despliega todo
 ```
 
-**Entrypoint GitOps único:** `applicationset-instance.yaml`.  
-No aplicar `clusters/hub-c/gitops/applicationsets/*` (DEPRECATED).
+**Entrypoint GitOps único:** `applicationset-instance.yaml`.
 
 ---
 
@@ -111,8 +110,6 @@ EOF
 
 ### 2c. Registrar site-a y site-b en Argo CD
 
-**Opción B — argocd CLI (recomendada / path actual):**
-
 ```bash
 ARGOCD_URL=$(oc -n openshift-gitops get route openshift-gitops-server -o jsonpath='{.spec.host}')
 argocd login $ARGOCD_URL --sso --grpc-web
@@ -126,9 +123,6 @@ argocd cluster list
 
 Copiar las Server URLs del output y pegarlas en `applicationset-instance.yaml` →
 `REPLACE_ME_SITE_A_SERVER` y `REPLACE_ME_SITE_B_SERVER`. Luego hacer push.
-
-**Opción A — ACM + GitOpsCluster:** no usar con `applicationset-instance.yaml`.  
-Requiere los ApplicationSets DEPRECATED en `clusters/hub-c/gitops/applicationsets/` y colisiona con los nombres de Application del list generator.
 
 ---
 
@@ -144,7 +138,7 @@ las waves dentro de un mismo chart Helm sí ordenan recursos):
 
 | Wave (meta) | Qué | Dónde |
 |-------------|-----|-------|
-| 1 | `acm-governance` (ManagedClusters, Placements) | hub-c |
+| 1 | `acm-governance` (ManagedClusters, ClusterSet) | hub-c |
 | 2 | `datagrid-site-a`, `datagrid-site-b` | site-a, site-b |
 | 3 | `rhbk-site-a`, `rhbk-site-b` | site-a, site-b |
 | 4 | `edge-proxy` (OCP Routes 50/50) | hub-c |

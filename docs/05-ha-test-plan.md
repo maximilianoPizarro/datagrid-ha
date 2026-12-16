@@ -77,7 +77,7 @@ oc-b -n keycloak scale deployment keycloak --replicas=0
 # 2. Lanzar tráfico continuo (ya corriendo)
 # traffic_test debería mostrar ~15 s de errores y luego recuperación
 
-# 3. Medir tiempo hasta que HAProxy saca site-b del pool
+# 3. Medir tiempo hasta que el Router del hub deja de usar site-b
 START=$(date +%s)
 while curl -sk https://datagrid.hub-c.example.com/rest/v2/cache-managers/default/health/status | \
   grep -q HEALTHY; do sleep 1; done
@@ -85,34 +85,32 @@ while curl -sk https://datagrid.hub-c.example.com/rest/v2/cache-managers/default
 END=$(date +%s)
 echo "Failover time: $((END - START)) s"
 
-# 4. Verificar que 100% del tráfico va a site-a
-# (checar métricas HAProxy o logs)
+# 4. Verificar Routes del hub
+oc-h -n edge-proxy get route
 
 # 5. Restaurar site-b
 oc-b -n datagrid scale statefulset datagrid-cluster --replicas=3
 oc-b -n keycloak scale deployment keycloak --replicas=2
-# HAProxy reintroduce site-b en ~10-15 s (rise=2 × 5s)
+# El Router reintroduce site-b cuando el backend vuelve a responder
 ```
 
 **Criterio de éxito:** failover en < 20 s; reincorporación en < 15 s; 0 errores durante operación normal post-failover.
 
 ---
 
-## TC-04: Caída de una réplica del proxy (HAProxy)
+## TC-04: Caída de un router pod del IngressController (hub)
 
 ```bash
-# 1. Verificar 2 réplicas
-oc-h -n edge-proxy get pods -l app.kubernetes.io/name=haproxy-ingress
+# 1. Listar pods del router por defecto
+oc-h -n openshift-ingress get pods
 
-# 2. Eliminar una réplica
-oc-h -n edge-proxy delete pod $(oc-h -n edge-proxy get pods \
-  -l app.kubernetes.io/name=haproxy-ingress -o name | head -1)
+# 2. Eliminar un pod del router (se recrea vía Deployment)
+oc-h -n openshift-ingress delete pod $(oc-h -n openshift-ingress get pods -o name | head -1)
 
-# 3. Verificar sin interrupción del tráfico
-# (el Service NodePort redirige al pod restante)
+# 3. Verificar sin interrupción del tráfico (HA del IngressController)
 
 # 4. Pod se recrea automáticamente
-oc-h -n edge-proxy get pods -w
+oc-h -n openshift-ingress get pods -w
 ```
 
 **Criterio de éxito:** 0 errores durante eliminación del pod; pod recrea en < 60 s.
@@ -137,7 +135,8 @@ oc-b -n datagrid get pods
 oc-h -n open-cluster-management get pods
 # 3. Verificar Argo CD recovery:
 oc-h -n openshift-gitops get pods
-# 4. Verificar que HAProxy vuelve a servir tráfico
+# 4. Verificar que las Routes edge-proxy vuelven a servir tráfico
+oc-h -n edge-proxy get route
 ```
 
 **Criterio de éxito:** tráfico se restaura en < 30 min post-recovery del hub.
@@ -153,12 +152,11 @@ oc-h -n openshift-gitops get pods
 # 1. Aplicar NetworkPolicy en hub-c que bloquee egreso a site-b
 # (solo en simulación — no hay una forma simple de cortar conectividad entre clusters)
 
-# 2. Observar que HAProxy marca los backends de site-b como DOWN
-# (los health checks fallan en ~15 s)
+# 2. Observar que el Router deja de usar backends de site-b (health checks fallan)
 
 # 3. Verificar que site-a sigue sirviendo 100% del tráfico
 
-# 4. Restaurar conectividad → HAProxy reintroduce site-b en ~10 s
+# 4. Restaurar conectividad → el Router reintroduce site-b
 ```
 
 ---
@@ -169,12 +167,12 @@ oc-h -n openshift-gitops get pods
 # 1. Lanzar tráfico continuo
 traffic_test &
 
-# 2. Seguir el procedimiento de docs/04-runbook-weights.md (Opción A)
+# 2. Seguir el procedimiento de docs/04-runbook-weights.md (GitOps / values.yaml)
 
 # 3. Verificar que durante el cambio no hay errores en traffic_test
 
-# 4. Verificar que después del cambio 100% va a site-a:
-# Logs de HAProxy o métricas de requests por backend
+# 4. Verificar pesos en Routes:
+oc-h -n edge-proxy get route keycloak -o yaml | grep -A20 "^spec:"
 ```
 
 **Criterio de éxito:** 0 errores durante el cambio; tráfico a site-b = 0 en < 30 s post-sync.
@@ -184,20 +182,17 @@ traffic_test &
 ## TC-08: Validación de health check (router vivo, servicio caído)
 
 ```bash
-# Escenario: el pod de HAProxy está vivo pero Data Grid en site-b está caído.
+# Escenario: el IngressController está vivo pero Data Grid en site-b está caído.
 # El health check debe detectar el fallo y sacar site-b del pool.
 
-# 1. Escalar DG a 0 en site-b SIN escalar HAProxy
+# 1. Escalar DG a 0 en site-b
 oc-b -n datagrid scale statefulset datagrid-cluster --replicas=0
 
-# 2. Esperar 15 s (3 chequeos fallidos × 5 s)
+# 2. Esperar detección del Router
 sleep 20
 
-# 3. Verificar en métricas HAProxy que site-b está DOWN
-curl -s http://<haproxy-pod-ip>:9101/metrics | grep haproxy_server_status
-
-# 4. Verificar que el tráfico REST de Data Grid 100% a site-a
-# 5. Restaurar
+# 3. Verificar que el tráfico REST de Data Grid 100% a site-a
+# 4. Restaurar
 oc-b -n datagrid scale statefulset datagrid-cluster --replicas=3
 ```
 
@@ -206,23 +201,13 @@ oc-b -n datagrid scale statefulset datagrid-cluster --replicas=3
 ## TC-09: Rotación de certificados TLS
 
 ```bash
-# 1. Generar nuevo certificado
-openssl req -new -x509 -days 365 -nodes \
-  -out tls.crt -keyout tls.key \
-  -subj "/CN=*.hub-c.example.com"
+# Las Routes del hub usan el certificado del IngressController / custom certs de Route.
+# Rotar según el procedimiento del cluster (cert-manager o secret referenciado por la Route).
 
-# 2. Actualizar el Secret (en hub-c)
-oc-h -n edge-proxy create secret tls haproxy-tls-secret \
-  --cert=tls.crt --key=tls.key \
-  --dry-run=client -o yaml | oc-h apply -f -
-
-# 3. HAProxy recarga la configuración automáticamente (sin reinicio).
-# El controller de haproxytech hace hot-reload de HAProxy.
-
-# 4. Verificar con curl que el nuevo cert está activo:
+# Verificar con curl que el cert activo responde:
 curl -sk https://datagrid.hub-c.example.com -v 2>&1 | grep "subject:"
 
-# 5. Verificar 0 errores en tráfico durante la rotación
+# Verificar 0 errores en tráfico durante la rotación
 ```
 
 ---

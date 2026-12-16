@@ -1,5 +1,5 @@
 apiVersion: v2
 name: acm-governance
-description: ACM 2.15 — ManagedClusters, ClusterSet, Placements, Policies, PolicySet
+description: ACM 2.15 — ManagedClusters y ClusterSet (OLM de DG/RHBK lo gestionan los charts Helm)
 type: application
 version: 0.1.0

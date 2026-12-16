@@ -22,12 +22,13 @@
 >   -o jsonpath='{range .status.channels[*]}{.name}{"\t"}{.currentCSV}{"\n"}{end}'
 > ```
 
-## Componentes community (NO soportados por Red Hat)
+## Componentes community / demo (NO soportados por Red Hat)
 
-| Componente | Chart | Repositorio | Licencia |
-|------------|-------|-------------|----------|
-| `haproxytech/haproxy-ingress` | haproxy-ingress | https://haproxytech.github.io/helm-charts | Apache 2.0 |
-| `quay.io/infinispan/quarkus-quickstart` | — (imagen demo) | https://github.com/infinispan/infinispan-quarkus | Apache 2.0 |
+| Componente | Uso | Notas |
+|------------|-----|-------|
+| `quay.io/infinispan/quarkus-quickstart` | Imagen demo client-app | Reemplazar por imagen de producción; Apache 2.0 |
+
+> Edge: **OpenShift Router** (soportado) vía `helm/edge-proxy` — no hay chart community en el path de install.
 
 ## Notas de upgrade
 

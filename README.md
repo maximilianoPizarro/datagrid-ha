@@ -24,8 +24,7 @@ sobre 3 clusters OpenShift 4.22, gobernado por ACM y Argo CD (OpenShift GitOps).
 oc apply -f applicationset-instance.yaml
 ```
 
-**Único entrypoint GitOps:** `applicationset-instance.yaml`.  
-No aplicar `clusters/hub-c/gitops/applicationsets/` (DEPRECATED).
+**Único entrypoint GitOps:** `applicationset-instance.yaml`.
 
 Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/maximilianoPizarro/connectivity-link)
 
@@ -34,7 +33,6 @@ Patrón: mismo que [maximilianoPizarro/connectivity-link](https://github.com/max
 ```
 datagrid-ha/
 ├── applicationset-instance.yaml   # ÚNICO entrypoint GitOps
-├── clusters/hub-c/gitops/         # DEPRECATED Placement AppSets (no aplicar)
 ├── helm/
 │   ├── acm-bootstrap/
 │   ├── acm-governance/
@@ -55,7 +53,5 @@ datagrid-ha/
 
 ## Edge / soporte
 
-> El edge actual usa **OpenShift Router** (Routes con `alternateBackends` + ExternalName),
+> El edge usa **OpenShift Router** (Routes con `alternateBackends` + ExternalName),
 > componente soportado por Red Hat. Ver [docs/06-risks-day2.md](docs/06-risks-day2.md).
->
-> `helm/edge-proxy/extra/` es material de referencia DEPRECATED (HAProxy community) — no aplicar.

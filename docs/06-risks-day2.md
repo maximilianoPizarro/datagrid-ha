@@ -4,8 +4,7 @@
 
 | Componente | Estado de soporte | Notas |
 |------------|------------------|-------|
-| OpenShift Router (Routes + `alternateBackends`) | ✅ Soportado por Red Hat | Path actual en `helm/edge-proxy` |
-| `helm/edge-proxy/extra/` (HAProxy community) | ❌ DEPRECATED — no aplicar | Material de referencia histórico |
+| OpenShift Router (Routes + `alternateBackends`) | ✅ Soportado por Red Hat | `helm/edge-proxy` |
 
 > Riesgo residual del edge: **hub-c como SPOF** (ver R-01).  
 > Futuro: Envoy Gateway / Connectivity Link (Kuadrant) puede reemplazar las Routes del hub.
