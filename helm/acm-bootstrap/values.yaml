@@ -1,0 +1,9 @@
+namespace: open-cluster-management
+
+subscription:
+  channel: release-2.15
+  installPlanApproval: Manual
+
+hub:
+  availabilityConfig: High
+  disableHubSelfManagement: false

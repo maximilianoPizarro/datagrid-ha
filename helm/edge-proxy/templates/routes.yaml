@@ -1,0 +1,101 @@
+# OCP Routes con alternateBackends — balanceo 50/50 con OCP Router nativo.
+# El OCP Router es HAProxy gestionado por Red Hat (Ingress Operator).
+# No se necesita ningún chart community.
+#
+# Health checks: el OCP Router realiza health checks TCP/HTTP automáticamente
+# contra los backends. Si un backend no responde → se saca del pool.
+#
+# Futuro Connectivity Link: reemplazar estos Route por HTTPRoute (Gateway API)
+# y agregar AuthPolicy / RateLimitPolicy de Kuadrant.
+
+# ── Keycloak (sticky por IP de origen) ───────────────────────
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: keycloak
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+    component: keycloak
+  annotations:
+    haproxy.router.openshift.io/balance: {{ .Values.routing.keycloak.balance | quote }}
+    haproxy.router.openshift.io/timeout: {{ .Values.routing.keycloak.timeout | quote }}
+    # Preservar IP de origen (X-Forwarded-For hacia backends)
+    haproxy.router.openshift.io/ip_whitelist: ""
+spec:
+  host: {{ .Values.proxy.keycloak }}
+  to:
+    kind: Service
+    name: keycloak-site-a
+    weight: {{ .Values.backends.siteA.weight }}
+  alternateBackends:
+  - kind: Service
+    name: keycloak-site-b
+    weight: {{ .Values.backends.siteB.weight }}
+  port:
+    targetPort: 443
+  tls:
+    termination: {{ .Values.routing.keycloak.tls }}
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
+
+# ── Data Grid REST (round-robin sin sticky) ───────────────────
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: datagrid-rest
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+    component: datagrid-rest
+  annotations:
+    haproxy.router.openshift.io/balance: {{ .Values.routing.datagridRest.balance | quote }}
+    haproxy.router.openshift.io/timeout: {{ .Values.routing.datagridRest.timeout | quote }}
+spec:
+  host: {{ .Values.proxy.datagridRest }}
+  to:
+    kind: Service
+    name: datagrid-site-a
+    weight: {{ .Values.backends.siteA.weight }}
+  alternateBackends:
+  - kind: Service
+    name: datagrid-site-b
+    weight: {{ .Values.backends.siteB.weight }}
+  port:
+    targetPort: 443
+  tls:
+    termination: {{ .Values.routing.datagridRest.tls }}
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
+
+# ── client-app (sticky por IP de origen) ─────────────────────
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: client-app
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+    component: client-app
+  annotations:
+    haproxy.router.openshift.io/balance: {{ .Values.routing.clientApp.balance | quote }}
+    haproxy.router.openshift.io/timeout: {{ .Values.routing.clientApp.timeout | quote }}
+spec:
+  host: {{ .Values.proxy.clientApp }}
+  to:
+    kind: Service
+    name: clientapp-site-a
+    weight: {{ .Values.backends.siteA.weight }}
+  alternateBackends:
+  - kind: Service
+    name: clientapp-site-b
+    weight: {{ .Values.backends.siteB.weight }}
+  port:
+    targetPort: 443
+  tls:
+    termination: {{ .Values.routing.clientApp.tls }}
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

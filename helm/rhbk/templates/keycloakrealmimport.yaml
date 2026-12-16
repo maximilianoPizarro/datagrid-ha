@@ -1,0 +1,73 @@
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakRealmImport
+metadata:
+  name: datagrid-realm
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  keycloakCRName: keycloak
+  realm:
+    realm: datagrid
+    enabled: true
+    displayName: "Data Grid Platform"
+    sslRequired: external
+    registrationAllowed: false
+    loginWithEmailAllowed: true
+    bruteForceProtected: true
+    ssoSessionIdleTimeout: 1800
+    ssoSessionMaxLifespan: 36000
+    accessTokenLifespan: 300
+    clients:
+    - clientId: datagrid-hotrod
+      name: "Data Grid Hot Rod / REST"
+      enabled: true
+      publicClient: false
+      clientAuthenticatorType: client-secret
+      secret: {{ .Values.realm.clients.datagridHotrod.secret | quote }}
+      serviceAccountsEnabled: true
+      standardFlowEnabled: false
+      directAccessGrantsEnabled: true
+      protocol: openid-connect
+      attributes:
+        access.token.lifespan: "300"
+      protocolMappers:
+      - name: audience-datagrid
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.client.audience: datagrid-hotrod
+          access.token.claim: "true"
+    - clientId: client-app
+      name: "Client App"
+      enabled: true
+      publicClient: false
+      clientAuthenticatorType: client-secret
+      secret: {{ .Values.realm.clients.clientApp.secret | quote }}
+      standardFlowEnabled: true
+      implicitFlowEnabled: false
+      directAccessGrantsEnabled: false
+      protocol: openid-connect
+      redirectUris:
+        {{- range .Values.realm.clients.clientApp.redirectUris }}
+      - {{ . | quote }}
+        {{- end }}
+      webOrigins:
+      - "+"
+      attributes:
+        access.token.lifespan: "300"
+        pkce.code.challenge.method: "S256"
+      protocolMappers:
+      - name: roles-mapper
+        protocol: openid-connect
+        protocolMapper: oidc-usermodel-realm-role-mapper
+        config:
+          claim.name: roles
+          multivalued: "true"
+          access.token.claim: "true"
+          id.token.claim: "true"
+    roles:
+      realm:
+      - name: data-reader
+      - name: data-writer
+      - name: data-admin

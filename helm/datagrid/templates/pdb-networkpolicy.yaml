@@ -1,0 +1,84 @@
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: datagrid-pdb
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app: {{ .Values.clusterName }}
+      clusterName: {{ .Values.clusterName }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-intra-datagrid
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      clusterName: {{ .Values.clusterName }}
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          clusterName: {{ .Values.clusterName }}
+    ports:
+    - port: 7800
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-hotrod-rest
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      clusterName: {{ .Values.clusterName }}
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 11222
+      protocol: TCP
+    - port: 8080
+      protocol: TCP
+    - port: 8443
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-monitoring
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      clusterName: {{ .Values.clusterName }}
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: openshift-monitoring
+    ports:
+    - port: 11223
+      protocol: TCP

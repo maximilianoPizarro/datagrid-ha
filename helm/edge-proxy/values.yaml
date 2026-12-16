@@ -1,132 +1,94 @@
-# values.yaml para haproxytech/haproxy-ingress (community chart)
-# Referencia: https://github.com/haproxytech/helm-charts/tree/main/haproxy-ingress
+# ═══════════════════════════════════════════════════════════════
+# values.yaml — edge-proxy
+# ÚNICO archivo a editar para configurar el balanceo de borde.
+# Reemplazar todos los valores REPLACE_ME_* antes del primer deploy.
+# ═══════════════════════════════════════════════════════════════
+
+namespace: edge-proxy
+
+# ── Hostnames del proxy (lo que ven los clientes externos) ─────
+# Estos hostnames deben apuntar (vía DNS externo) a la VIP/IP del
+# IngressController del hub-c.
+proxy:
+  keycloak: "keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX"      # ej: keycloak.apps.hub-c.example.com
+  datagridRest: "datagrid.REPLACE_ME_HUB_ROUTE_SUFFIX"  # ej: datagrid.apps.hub-c.example.com
+  clientApp: "app.REPLACE_ME_HUB_ROUTE_SUFFIX"          # ej: app.apps.hub-c.example.com
+
+# ── Backends: Routes de site-a y site-b ───────────────────────
+# Para cada componente, el hostname de la Route expuesta en cada sitio.
+# OCP Router en hub-c resuelve estos nombres vía ExternalName Service + DNS.
 #
-# ⚠ Este chart NO está soportado por Red Hat.
-# ⚠ Verificar la versión del chart antes de fijarla:
-#    helm search repo haproxytech/haproxy-ingress --versions
+# NOTA Service Mesh (OSSM/Istio):
+#   Si hub-c tiene OSSM instalado, ExternalName Services presentan problemas
+#   de resolución DNS con el sidecar de Istio.
+#   En ese caso, reemplazar los ExternalName Services con:
+#     - Istio ServiceEntry (en lugar de ExternalName Service)
+#     - Istio VirtualService (en lugar de OCP Route alternateBackends)
+#   Ver bloque comentado en templates/serviceentry-ossm.yaml.
 #
-# Arquitectura del edge proxy:
-#   - 2 réplicas (PDB minAvailable=1)
-#   - Ingress HTTP/HTTPS → Keycloak (sticky: cookie SERVERID)
-#   - Ingress HTTP/HTTPS → Data Grid REST (round-robin 50/50 con health check)
-#   - TCP port 11222 → Data Grid Hot Rod (round-robin 50/50 con tcp-check)
+# Connectivity Link (Kuadrant): usa Envoy Gateway (no Istio) → ExternalName OK.
+backends:
+  siteA:
+    weight: 50
+    keycloak: "keycloak.REPLACE_ME_SITE_A_ROUTE_SUFFIX"      # ej: keycloak.apps.site-a.example.com
+    datagridRest: "datagrid.REPLACE_ME_SITE_A_ROUTE_SUFFIX"  # ej: datagrid.apps.site-a.example.com
+    clientApp: "app.REPLACE_ME_SITE_A_ROUTE_SUFFIX"          # ej: app.apps.site-a.example.com
+  siteB:
+    weight: 50
+    keycloak: "keycloak.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
+    datagridRest: "datagrid.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
+    clientApp: "app.REPLACE_ME_SITE_B_ROUTE_SUFFIX"
+
+# ── Hot Rod (puerto 11222) ─────────────────────────────────────
+# La app cliente (client-app) se despliega DENTRO de cada sitio y conecta
+# DIRECTAMENTE al Data Grid local vía Service DNS (sin pasar por hub-c).
+# No se necesita proxy TCP central para Hot Rod en esta arquitectura.
 #
-# Backends externos: Routes de site-a y site-b expuestas vía ExternalName Services
-# (definidos en helm/edge-proxy/extra/services.yaml)
+# Para clientes EXTERNOS que necesiten Hot Rod (casos avanzados):
+#   Opción A: exponer directamente la Route passthrough de cada sitio
+#             y que el cliente configure la lista de servidores por sitio.
+#   Opción B (futuro): Gateway API TCPRoute via Connectivity Link/Kuadrant.
+#     Ver: https://docs.kuadrant.io
+hotrod:
+  enabled: false   # No se usa proxy central para Hot Rod
 
-controller:
-  replicaCount: 2
+# ── Routing: OCP Route con alternateBackends ───────────────────
+# El OCP Router (HAProxy, Red Hat supported) hace el balanceo 50/50
+# y health checks nativos. No se necesita ningún chart community.
+routing:
+  # balance: source → sticky por IP de origen (recomendado para Keycloak)
+  # balance: roundrobin → sin sticky (para DG REST y client-app)
+  keycloak:
+    balance: source      # sticky: mismo usuario siempre al mismo sitio
+    timeout: "60s"
+    tls: reencrypt       # Router termina TLS y re-establece hacia el backend
+  datagridRest:
+    balance: roundrobin
+    timeout: "60s"
+    tls: reencrypt
+  clientApp:
+    balance: source
+    timeout: "60s"
+    tls: reencrypt
 
-  # IngressClass: haproxy
-  ingressClass: haproxy
-  ingressClassResource:
-    name: haproxy
-    enabled: true
-    default: false
-
-  # Service del controller:
-  # NodePort para simulación/lab.
-  # TODO: cambiar a LoadBalancer + MetalLB para producción:
-  #   type: LoadBalancer
-  #   loadBalancerIP: "192.168.0.100"  # TODO: IP de la VIP MetalLB
-  service:
-    type: NodePort
-    nodePorts:
-      http: 30080
-      https: 30443
-      stat: 31024
-    # Puertos adicionales para Hot Rod TCP (ver tcp-services ConfigMap)
-    additionalPorts:
-    - name: hotrod
-      port: 11222
-      nodePort: 30222
-      protocol: TCP
-
-  # ConfigMap global de HAProxy
-  config:
-    # Timeouts
-    timeout-connect: "5s"
-    timeout-client: "60s"
-    timeout-server: "60s"
-    timeout-tunnel: "3600s"  # Long-lived Hot Rod connections
-
-    # Health checks globales
-    timeout-check: "5s"
-
-    # Preservación de IP de origen
-    # Con NodePort, usar X-Forwarded-For (configurar en Routes de A y B):
-    # haproxy.router.openshift.io/ip_whitelist y X-Forwarded-For en el Ingress de OCP
-    forwarded-for: "enabled"
-
-    # Rate limiting básico (sin licencia)
-    # Limita a 100 req/s por IP de origen para Keycloak
-    rate-limit-period: "1s"
-    rate-limit-size: "100"
-
-    # Logs
-    log-format-http: >-
-      %ci:%cp [%t] %ft %b/%s %Tq/%Tw/%Tc/%Tr/%Ta
-      %ST %B %tsc %ac/%fc/%bc/%sc/%rc %{+Q}r
-
-  # TCP services — mapea puerto local → Service del cluster
-  # Formato: "<port>: <namespace/service:service-port>"
-  # Los Services datagrid-hotrod-* son ExternalName (ver extra/services.yaml)
-  extraArgs:
-  - --tcp-services-configmap=edge-proxy/haproxy-tcp-services
-
-  # Certificados TLS para el frontend HTTPS del proxy
-  # TODO: crear el Secret con los certificados (bootstrap manual):
-  #   oc create secret tls haproxy-tls-secret -n edge-proxy \
-  #     --cert=tls.crt --key=tls.key
-  defaultTLSSecret:
-    enabled: true
-    secret: edge-proxy/haproxy-tls-secret  # TODO
-
-  # Anti-affinity: las 2 réplicas deben estar en nodos diferentes
-  affinity:
-    podAntiAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-      - labelSelector:
-          matchLabels:
-            app.kubernetes.io/name: haproxy-ingress
-        topologyKey: kubernetes.io/hostname
-
-  # Recursos
-  resources:
-    requests:
-      cpu: 200m
-      memory: 256Mi
-    limits:
-      cpu: 1000m
-      memory: 512Mi
-
-  # PodDisruptionBudget
-  podDisruptionBudget:
-    enable: true
-    minAvailable: 1
-
-  # SCC mínima para OpenShift
-  # HAProxy Ingress Controller necesita bindear puertos bajos → SCC anyuid no es necesaria
-  # con puertos > 1024 (configurados arriba). En OCP, el SCC por defecto "restricted-v2"
-  # es suficiente si no se usan puertos privilegiados.
-  securityContext:
-    runAsNonRoot: true
-    seccompProfile:
-      type: RuntimeDefault
-
-  containerSecurityContext:
-    allowPrivilegeEscalation: false
-    capabilities:
-      drop:
-      - ALL
-    runAsNonRoot: true
-
-  # Métricas Prometheus (HAProxy stats)
-  metrics:
-    enabled: true
-    port: 9101
-    serviceMonitor:
-      enabled: true
-      namespace: edge-proxy
-      labels:
-        app: haproxy-ingress
+# ── Connectivity Link — FUTURO (comentado, no instala nada) ────
+# Cuando se active Red Hat Connectivity Link (Kuadrant), reemplazar
+# las OCP Routes por HTTPRoute (Gateway API) y agregar policies:
+#
+# connectivityLink:
+#   enabled: false
+#   gateway:
+#     name: datagrid-gateway
+#     gatewayClassName: kuadrant   # GatewayClass de Connectivity Link
+#   authPolicy:
+#     # Enforce OIDC en el gateway (descarga la validación del token de la app)
+#     enabled: false
+#     oidcServerUrl: "https://keycloak.REPLACE_ME_HUB_ROUTE_SUFFIX/realms/datagrid"
+#   rateLimitPolicy:
+#     enabled: false
+#     requestsPerUnit: 100
+#     unit: second
+#   dnsPolicy:
+#     enabled: false   # Gestión automática de DNS externo
+#   tlsPolicy:
+#     enabled: false   # Gestión automática de certificados (cert-manager)

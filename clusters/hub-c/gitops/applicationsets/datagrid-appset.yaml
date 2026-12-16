@@ -1,12 +1,3 @@
-# ApplicationSet: despliega Data Grid en site-a y site-b.
-# El generador clusterDecisionResource usa el PlacementDecision creado por ACM
-# para el Placement "active-datagrid-sites".
-#
-# Sync waves:
-#   wave 1: namespace (ya creado por Policy, idempotente)
-#   wave 2: Infinispan CR
-#   wave 3: Cache CRs, PDB, NetworkPolicy, Monitoring
----
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -33,7 +24,13 @@ spec:
       source:
         repoURL: https://github.com/maximilianoPizarro/datagrid-ha
         targetRevision: main
-        path: "overlays/{{.name}}/datagrid"
+        path: helm/datagrid
+        helm:
+          # values.yaml (defaults) + values-<cluster-name>.yaml (overrides por sitio)
+          # El nombre del cluster (ej: site-a) debe coincidir con el archivo values-site-a.yaml
+          valueFiles:
+          - values.yaml
+          - values-{{.name}}.yaml
       destination:
         server: "{{.server}}"
         namespace: datagrid
@@ -50,7 +47,6 @@ spec:
             duration: 5s
             factor: 2
             maxDuration: 3m
-      # Excluir recursos generados por el Operator que no deben ser prunados
       ignoreDifferences:
       - group: infinispan.org
         kind: Infinispan

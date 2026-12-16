@@ -1,0 +1,65 @@
+# ═══════════════════════════════════════════════════════════════
+# values.yaml — datagrid
+# EDITAR: expose.host y credentials.*.password antes del deploy.
+# El resto son defaults razonables para Tier M (m5a.4xlarge).
+# ═══════════════════════════════════════════════════════════════
+
+namespace: datagrid
+clusterName: datagrid-cluster
+
+# ── OLM ───────────────────────────────────────────────────────
+subscription:
+  channel: 8.6.x
+  installPlanApproval: Manual   # aprobar con: oc -n datagrid patch installplan ...
+
+# ── Infinispan ────────────────────────────────────────────────
+replicas: 3
+
+# Route expuesta — sobreescribir en values-site-a.yaml / values-site-b.yaml
+expose:
+  host: "datagrid.REPLACE_ME_ROUTE_SUFFIX"   # ej: datagrid.apps.site-a.example.com
+  routeTimeout: "60s"
+
+# ── Sizing (Tier M — m5a.4xlarge) ────────────────────────────
+# Para otros tiers ver docs/sizing-aws-m5a.md
+resources:
+  requests:
+    cpu: "1000m"
+    memory: "4Gi"
+  limits:
+    cpu: "4000m"
+    memory: "4Gi"
+
+jvm:
+  xms: "1g"
+  xmx: "2560m"
+
+# ── Caches ────────────────────────────────────────────────────
+caches:
+  sessions:
+    maxCount: 400000
+    lifespan: 3600000     # 1 h
+    maxIdle: 1800000      # 30 min
+  oidcTokens:
+    maxCount: 100000
+    lifespan: 300000      # 5 min (= accessTokenLifespan de Keycloak)
+    maxIdle: 300000
+
+# ── Credenciales (CHANGE_ME antes de commit en producción) ────
+# Para producción: cifrar con Sealed Secrets o usar ESO.
+credentials:
+  developer:
+    password: "CHANGE_ME_DEVELOPER_PASSWORD"
+  admin:
+    password: "CHANGE_ME_ADMIN_PASSWORD"
+  clientApp:
+    password: "CHANGE_ME_CLIENTAPP_PASSWORD"
+
+# ── PDB ───────────────────────────────────────────────────────
+pdb:
+  minAvailable: 2
+
+# ── Anti-affinity ─────────────────────────────────────────────
+antiAffinity:
+  requiredPerNode: true   # hard: 1 pod por nodo
+  preferZone: true        # soft: preferir zonas distintas

@@ -1,0 +1,28 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+  labels:
+    {{- include "datagrid.labels" . | nindent 4 }}
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: datagrid-og
+  namespace: {{ .Values.namespace }}
+spec:
+  targetNamespaces:
+  - {{ .Values.namespace }}
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: datagrid
+  namespace: {{ .Values.namespace }}
+spec:
+  channel: {{ .Values.subscription.channel }}
+  name: datagrid
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: {{ .Values.subscription.installPlanApproval }}

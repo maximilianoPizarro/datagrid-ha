@@ -1,0 +1,5 @@
+apiVersion: v2
+name: acm-bootstrap
+description: ACM 2.15 — instalación inicial en hub-c (Namespace, OperatorGroup, Subscription, MultiClusterHub)
+type: application
+version: 0.1.0

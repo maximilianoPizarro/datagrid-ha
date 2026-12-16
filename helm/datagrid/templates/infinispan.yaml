@@ -1,0 +1,70 @@
+apiVersion: infinispan.org/v1
+kind: Infinispan
+metadata:
+  name: {{ .Values.clusterName }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "datagrid.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: {{ .Values.replicas }}
+  security:
+    endpointAuthentication: true
+    endpointSecretName: datagrid-credentials
+    endpointEncryption:
+      type: Service
+  container:
+    cpu: {{ .Values.resources.limits.cpu | quote }}
+    memory: {{ .Values.resources.limits.memory | quote }}
+    extraJvmOpts: >-
+      -Xms{{ .Values.jvm.xms }} -Xmx{{ .Values.jvm.xmx }}
+      -XX:+UseG1GC -XX:MaxGCPauseMillis=200
+      -XX:G1HeapRegionSize=16m -XX:InitiatingHeapOccupancyPercent=70
+      -XX:NativeMemoryTracking=summary
+  unsupported:
+    podTemplate:
+      spec:
+        containers:
+        - name: infinispan
+          resources:
+            requests:
+              cpu: {{ .Values.resources.requests.cpu | quote }}
+              memory: {{ .Values.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.resources.limits.cpu | quote }}
+              memory: {{ .Values.resources.limits.memory | quote }}
+  service:
+    type: DataGrid
+  expose:
+    type: Route
+    host: {{ .Values.expose.host }}
+    annotations:
+      haproxy.router.openshift.io/timeout: {{ .Values.expose.routeTimeout | quote }}
+  logging:
+    categories:
+      org.infinispan: info
+      org.jgroups: warn
+  {{- if .Values.antiAffinity.requiredPerNode }}
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app: {{ .Values.clusterName }}
+            clusterName: {{ .Values.clusterName }}
+        topologyKey: kubernetes.io/hostname
+      {{- if .Values.antiAffinity.preferZone }}
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              app: {{ .Values.clusterName }}
+              clusterName: {{ .Values.clusterName }}
+          topologyKey: topology.kubernetes.io/zone
+      {{- end }}
+  {{- end }}
+  upgradeType: HotRodRolling
+  autoscale:
+    disabled: true

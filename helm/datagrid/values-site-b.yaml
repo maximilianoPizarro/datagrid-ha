@@ -1,0 +1,3 @@
+# Override mínimo para site-b
+expose:
+  host: "datagrid.REPLACE_ME_SITE_B_ROUTE_SUFFIX"   # ej: datagrid.apps.site-b.example.com

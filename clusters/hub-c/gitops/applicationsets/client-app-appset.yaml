@@ -1,7 +1,3 @@
-# ApplicationSet: despliega client-app en site-a y site-b.
-# Usa el chart Helm local del repo (no un chart de un registry externo).
-# Wave 5: después de Data Grid (2), RHBK (3) y el edge proxy (4).
----
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -30,7 +26,6 @@ spec:
         targetRevision: main
         path: helm/client-app
         helm:
-          # values base + override del sitio
           valueFiles:
           - values.yaml
           - ../../overlays/{{.name}}/client-app/values.yaml
@@ -44,15 +39,3 @@ spec:
         syncOptions:
         - CreateNamespace=true
         - ServerSideApply=true
-        retry:
-          limit: 5
-          backoff:
-            duration: 5s
-            factor: 2
-            maxDuration: 3m
-      ignoreDifferences:
-      - group: ""
-        kind: ConfigMap
-        name: "*-datagrid-cabundle"
-        jsonPointers:
-        - /data

@@ -1,0 +1,80 @@
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "rhbk.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  instances: {{ .Values.instances }}
+  hostname:
+    hostname: {{ .Values.hostname.proxy }}
+    admin: {{ .Values.hostname.admin }}
+    strict: true
+    strictBackchannelHttps: true
+  http:
+    httpEnabled: false
+    httpsPort: 8443
+  ingress:
+    enabled: false
+  db:
+    vendor: postgres
+    host: {{ .Values.db.host }}
+    database: {{ .Values.db.database }}
+    port: {{ .Values.db.port }}
+    usernameSecret:
+      name: keycloak-db-secret
+      key: username
+    passwordSecret:
+      name: keycloak-db-secret
+      key: password
+  resources:
+    requests:
+      cpu: {{ .Values.resources.requests.cpu | quote }}
+      memory: {{ .Values.resources.requests.memory | quote }}
+    limits:
+      cpu: {{ .Values.resources.limits.cpu | quote }}
+      memory: {{ .Values.resources.limits.memory | quote }}
+  additionalOptions:
+  - name: cache
+    value: ispn
+  - name: cache-stack
+    value: kubernetes
+  - name: proxy
+    value: edge
+  features:
+    enabled:
+    - persistent-user-sessions
+  startOptimized: false
+  unsupported:
+    podTemplate:
+      spec:
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: keycloak
+              topologyKey: kubernetes.io/hostname
+            preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: keycloak
+                topologyKey: topology.kubernetes.io/zone
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: keycloak-pdb
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app: keycloak

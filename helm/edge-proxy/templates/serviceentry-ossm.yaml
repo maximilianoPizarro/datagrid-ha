@@ -1,0 +1,73 @@
+# ═══════════════════════════════════════════════════════════════
+# ALTERNATIVA OSSM/Istio — TODO COMENTADO (no se instala nada)
+# ═══════════════════════════════════════════════════════════════
+#
+# Si hub-c tiene OpenShift Service Mesh (OSSM/Istio) instalado,
+# los ExternalName Services en services.yaml causan loop de resolución
+# con el sidecar de Envoy. Reemplazarlos por:
+#   1. Istio ServiceEntry (registro del servicio externo en la mesh)
+#   2. Istio DestinationRule (política de tráfico y mTLS hacia el backend)
+#   3. Istio VirtualService (routing 50/50 con weights)
+#
+# Para activar: eliminar services.yaml y routes.yaml de este chart,
+# descomentar los recursos de abajo y aplicar con Argo CD.
+#
+# NOTA: Connectivity Link (Kuadrant) usa Envoy Gateway directamente,
+# NO usa Istio. Si se activa Connectivity Link, usar HTTPRoute en lugar
+# de VirtualService y los ExternalName Services funcionan correctamente.
+
+# ---
+# # Keycloak — ServiceEntry (Istio)
+# apiVersion: networking.istio.io/v1beta1
+# kind: ServiceEntry
+# metadata:
+#   name: keycloak-site-a
+#   namespace: {{ .Values.namespace }}
+# spec:
+#   hosts:
+#   - {{ .Values.backends.siteA.keycloak }}
+#   ports:
+#   - number: 443
+#     name: https
+#     protocol: HTTPS
+#   resolution: DNS
+#   location: MESH_EXTERNAL
+# ---
+# apiVersion: networking.istio.io/v1beta1
+# kind: ServiceEntry
+# metadata:
+#   name: keycloak-site-b
+#   namespace: {{ .Values.namespace }}
+# spec:
+#   hosts:
+#   - {{ .Values.backends.siteB.keycloak }}
+#   ports:
+#   - number: 443
+#     name: https
+#     protocol: HTTPS
+#   resolution: DNS
+#   location: MESH_EXTERNAL
+# ---
+# # VirtualService (routing 50/50 entre site-a y site-b)
+# apiVersion: networking.istio.io/v1beta1
+# kind: VirtualService
+# metadata:
+#   name: keycloak-proxy
+#   namespace: {{ .Values.namespace }}
+# spec:
+#   hosts:
+#   - {{ .Values.proxy.keycloak }}
+#   http:
+#   - route:
+#     - destination:
+#         host: {{ .Values.backends.siteA.keycloak }}
+#         port:
+#           number: 443
+#       weight: {{ .Values.backends.siteA.weight }}
+#     - destination:
+#         host: {{ .Values.backends.siteB.keycloak }}
+#         port:
+#           number: 443
+#       weight: {{ .Values.backends.siteB.weight }}
+
+# (Repetir ServiceEntry + VirtualService para datagridRest y clientApp)

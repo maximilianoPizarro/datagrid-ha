@@ -1,302 +1,198 @@
-# Runbook de Instalación — Data Grid HA 3-Cluster (OCP 4.22)
+# Runbook de Instalación — Data Grid HA (OCP 4.22)
 
-## Prerequisitos
+## Resumen del proceso
 
-- `oc` CLI autenticado en hub-c con `cluster-admin`
-- `helm` v3.x instalado
-- `kustomize` v5.x o `oc kustomize` (incluido en `oc`)
-- Clusters site-a y site-b accesibles desde hub-c
-- Registry `registry.redhat.io` accesible (sin air-gap)
-- Repositorio Git disponible (fork y push de este repo)
-
----
-
-## Paso 1 — Verificar versiones de operadores en OCP 4.22
-
-```bash
-# Ejecutar en hub-c
-for op in advanced-cluster-management gitops-operator datagrid rhbk-operator metallb-operator; do
-  echo "=== $op ==="
-  oc get packagemanifest "$op" -n openshift-marketplace \
-    -o jsonpath='{range .status.channels[*]}{.name}{"\t"}{.currentCSV}{"\n"}{end}' 2>/dev/null || echo "NOT FOUND"
-done
 ```
-
-Actualizar `base/*/subscription.yaml` y `clusters/hub-c/acm/policies/install-operators.yaml`
-con los canales correctos antes de continuar.
-
----
-
-## Paso 2 — Instalar ACM en hub-c
-
-```bash
-# Crear Namespace
-oc new-project open-cluster-management
-
-# Instalar el ACM Operator (vía OperatorHub o CLI)
-# TODO: reemplazar <canal> con el canal correcto para OCP 4.22
-oc apply -f - <<EOF
-apiVersion: operators.coreos.com/v1alpha1
-kind: Subscription
-metadata:
-  name: advanced-cluster-management
-  namespace: open-cluster-management
-spec:
-  channel: <canal>  # TODO: ej. release-2.13
-  name: advanced-cluster-management
-  source: redhat-operators
-  sourceNamespace: openshift-marketplace
-  installPlanApproval: Automatic
-EOF
-
-# Esperar CSV
-oc -n open-cluster-management wait \
-  csv -l operators.coreos.com/advanced-cluster-management.open-cluster-management \
-  --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
-
-# Crear MultiClusterHub
-oc apply -f - <<EOF
-apiVersion: operator.open-cluster-management.io/v1
-kind: MultiClusterHub
-metadata:
-  name: multiclusterhub
-  namespace: open-cluster-management
-spec:
-  availabilityConfig: High
-EOF
-
-# Esperar hub ready (~5 min)
-oc -n open-cluster-management wait multiclusterhub/multiclusterhub \
-  --for=jsonpath='{.status.phase}'=Running --timeout=15m
+Paso 1 — Editar values (5 min)
+Paso 2 — Bootstrap ACM en hub-c (1 cmd)
+Paso 3 — Importar clusters site-a y site-b a ACM
+Paso 4 — Bootstrap Argo CD (1 cmd)
+Paso 5 — Todo lo demás es automático (Argo CD despliega)
 ```
 
 ---
 
-## Paso 3 — Instalar OpenShift GitOps en hub-c
+## Paso 1 — Editar los 4 archivos de configuración
 
-```bash
-# TODO: reemplazar <canal> con el canal correcto para OCP 4.22
-oc apply -f - <<EOF
-apiVersion: operators.coreos.com/v1alpha1
-kind: Subscription
-metadata:
-  name: openshift-gitops-operator
-  namespace: openshift-operators
-spec:
-  channel: <canal>  # TODO: ej. gitops-1.16
-  name: openshift-gitops-operator
-  source: redhat-operators
-  sourceNamespace: openshift-marketplace
-  installPlanApproval: Automatic
-EOF
+Estos son los ÚNICOS archivos que hay que editar. Todo lo demás se genera desde ellos.
 
-oc -n openshift-operators wait csv \
-  -l operators.coreos.com/openshift-gitops-operator.openshift-operators \
-  --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+### 1a. `helm/acm-governance/values.yaml`
+Reemplazar los nombres reales de los ManagedClusters:
+```yaml
+clusters:
+- name: "nombre-real-cluster-site-a"   # output de: oc get managedcluster
+  site: site-a
+  trafficWeight: "50"
+- name: "nombre-real-cluster-site-b"
+  site: site-b
+  trafficWeight: "50"
 ```
 
----
-
-## Paso 4 — Unir site-a y site-b al hub ACM
-
-En cada cluster spoke (site-a y site-b):
-
-```bash
-# En hub-c: obtener el comando de join (ManagedCluster auto-import)
-# Opción 1: usar la consola ACM → Clusters → Import cluster
-# Opción 2: CLI con klusterlet-addon-config
-
-# En hub-c, después de que el spoke se une:
-oc get managedcluster
-
-# Verificar que site-a y site-b aparecen como "Available: True"
-oc get managedcluster site-a -o jsonpath='{.status.conditions[?(@.type=="ManagedClusterConditionAvailable")].status}'
-# Resultado esperado: True
+### 1b. `helm/datagrid/values-site-a.yaml` y `values-site-b.yaml`
+Un valor por archivo:
+```yaml
+# values-site-a.yaml
+expose:
+  host: "datagrid.apps.MI-CLUSTER-SITE-A.example.com"
 ```
 
----
-
-## Paso 5 — Aplicar recursos ACM (ManagedClusterSet, Placements, Policies)
-
-```bash
-# En hub-c
-# Crear el Namespace de policies
-oc apply -f clusters/hub-c/acm/policies/namespace.yaml
-
-# Crear ClusterSet y bindings
-oc apply -f clusters/hub-c/acm/clusterset.yaml
-
-# Crear Placements
-oc apply -f clusters/hub-c/acm/placements.yaml
-
-# Crear ManagedClusters (si no se hizo por la consola ACM)
-# NOTA: solo si los clusters aún no fueron importados automáticamente
-oc apply -f clusters/hub-c/acm/managed-clusters.yaml
-
-# Crear Policies (instala operadores en site-a y site-b)
-oc apply -f clusters/hub-c/acm/policies/
-
-# Verificar compliance de la policy (puede tardar 2-3 min)
-oc -n acm-policies get policy install-datagrid-rhbk-operators \
-  -o jsonpath='{.status.compliant}'
-# Resultado esperado: Compliant
+### 1c. `helm/rhbk/values.yaml`
+Tres valores a editar:
+```yaml
+hostname:
+  proxy: "keycloak.apps.MI-CLUSTER-HUB.example.com"
+  admin: "keycloak-admin.apps.MI-CLUSTER-HUB.example.com"
 ```
 
----
-
-## Paso 6 — Habilitar ACM-GitOps integration
-
-```bash
-# Habilitar el addon GitOps en los clusters managed
-for cluster in site-a site-b; do
-  oc apply -f - <<EOF
-apiVersion: addon.open-cluster-management.io/v1alpha1
-kind: ManagedClusterAddOn
-metadata:
-  name: application-manager
-  namespace: $cluster
-spec:
-  installNamespace: open-cluster-management-agent-addon
-EOF
-done
-
-# Aplicar GitOpsCluster
-oc apply -f clusters/hub-c/gitops/gitopscluster.yaml
-
-# Verificar que Argo CD registró site-a y site-b como clusters
-oc -n openshift-gitops get secret -l argocd.argoproj.io/secret-type=cluster
+### 1d. `helm/rhbk/values-site-a.yaml` y `values-site-b.yaml`
+Un valor por archivo:
+```yaml
+# values-site-a.yaml
+db:
+  host: "MI-POSTGRES-HOST-SITE-A"
 ```
 
----
-
-## Paso 7 — Crear secretos de bootstrap (NO van en Git)
-
-```bash
-# En site-a
-oc config use-context site-a-context  # TODO: nombre real del context
-
-# Secret de credenciales Data Grid (ver identities.yaml format en docs de DG 8.x)
-oc create secret generic datagrid-credentials -n datagrid \
-  --from-literal=identities.yaml="credentials:
-- username: developer
-  password: CHANGE_ME
-  roles:
-  - data-reader
-  - data-writer
-- username: admin
-  password: CHANGE_ME_ADMIN
-  roles:
-  - data-admin"
-
-# Secret de DB Keycloak
-oc create secret generic keycloak-db-secret -n keycloak \
-  --from-literal=username=keycloak \
-  --from-literal=password=CHANGE_ME_KC_DB
-
-# En site-b (repetir lo mismo)
-oc config use-context site-b-context  # TODO
-
-oc create secret generic datagrid-credentials -n datagrid \
-  --from-literal=identities.yaml="credentials:
-- username: developer
-  password: CHANGE_ME
-  roles:
-  - data-reader
-  - data-writer
-- username: admin
-  password: CHANGE_ME_ADMIN
-  roles:
-  - data-admin"
-
-oc create secret generic keycloak-db-secret -n keycloak \
-  --from-literal=username=keycloak \
-  --from-literal=password=CHANGE_ME_KC_DB
-
-# En hub-c (edge proxy TLS)
-oc config use-context hub-c-context  # TODO
-oc create secret tls haproxy-tls-secret -n edge-proxy \
-  --cert=tls.crt \
-  --key=tls.key
-# TODO: generar certificado para keycloak.hub-c.example.com y datagrid.hub-c.example.com
+### 1e. `helm/edge-proxy/values.yaml`
+Hostnames del proxy y backends:
+```yaml
+proxy:
+  keycloak: "keycloak.apps.MI-CLUSTER-HUB.example.com"
+  datagridRest: "datagrid.apps.MI-CLUSTER-HUB.example.com"
+backends:
+  siteA:
+    keycloak: "keycloak.apps.MI-CLUSTER-SITE-A.example.com"
+    datagridRest: "datagrid.apps.MI-CLUSTER-SITE-A.example.com"
+  siteB:
+    keycloak: "keycloak.apps.MI-CLUSTER-SITE-B.example.com"
+    datagridRest: "datagrid.apps.MI-CLUSTER-SITE-B.example.com"
 ```
 
----
+### 1f. Credenciales — reemplazar CHANGE_ME_* en:
+- `helm/datagrid/values.yaml` → `credentials.*`
+- `helm/rhbk/values.yaml` → `credentials.db.password`, `realm.clients.*.secret`
+- `helm/client-app/values.yaml` → secrets de OIDC y DG
 
-## Paso 8 — Actualizar Git y hacer push del repositorio
-
+Hacer push de los cambios:
 ```bash
-# Reemplazar todos los TODOs en los YAMLs (hostname, cluster names, etc.)
-grep -r "TODO" --include="*.yaml" .
-
-# Push al repositorio GitOps
-git add .
-git commit -m "feat: initial data grid ha 3-cluster architecture"
+git add helm/
+git commit -m "config: set real hostnames and credentials"
 git push origin main
 ```
 
 ---
 
-## Paso 9 — Crear ApplicationSets en Argo CD
+## Paso 2 — Bootstrap ACM en hub-c (una vez)
 
 ```bash
-# En hub-c
-oc config use-context hub-c-context
+# Autenticar en hub-c
+oc login https://api.MI-HUB-C.example.com:6443
 
-# Verificar que el configmap acm-placement existe (lo crea ACM-GitOps integration)
-oc -n openshift-gitops get configmap acm-placement
+# Instalar ACM 2.15
+helm install acm-bootstrap helm/acm-bootstrap/ \
+  --create-namespace -n open-cluster-management
 
-# Aplicar ApplicationSets
+# Aprobar el InstallPlan
+sleep 30
+PLAN=$(oc -n open-cluster-management get installplan -o name | head -1)
+oc -n open-cluster-management patch "$PLAN" \
+  --type merge -p '{"spec":{"approved":true}}'
+
+# Esperar ~10-15 min hasta que el hub esté Running
+oc -n open-cluster-management wait multiclusterhub/multiclusterhub \
+  --for=jsonpath='{.status.phase}'=Running --timeout=20m
+```
+
+---
+
+## Paso 3 — Importar site-a y site-b a ACM
+
+Desde la consola ACM (hub-c) → Clusters → Import cluster, o con clusteradm:
+
+```bash
+# Generar el comando de join en el hub
+clusteradm get token --context hub-c-context
+
+# Ejecutar el token en cada spoke
+# (en site-a)
+clusteradm join --hub-token <TOKEN> --hub-apiserver <API_HUB> \
+  --cluster-name MI-CLUSTER-SITE-A --context site-a-context
+
+# (en site-b)
+clusteradm join --hub-token <TOKEN> --hub-apiserver <API_HUB> \
+  --cluster-name MI-CLUSTER-SITE-B --context site-b-context
+
+# Aprobar en el hub
+clusteradm accept --clusters MI-CLUSTER-SITE-A,MI-CLUSTER-SITE-B \
+  --context hub-c-context
+
+# Verificar
+oc get managedcluster --context hub-c-context
+```
+
+---
+
+## Paso 4 — Aplicar governance y bootstrap Argo CD
+
+```bash
+# Governance ACM (ManagedClusters, ClusterSet, Placements, Policies)
+helm install acm-governance helm/acm-governance/ \
+  --namespace acm-policies --create-namespace
+
+# Instalar OpenShift GitOps si no está instalado
+# (verificar canal disponible primero)
+oc get packagemanifest gitops-operator -n openshift-marketplace \
+  -o jsonpath='{range .status.channels[*]}{.name}{"\n"}{end}'
+
+# Aprobar operadores en site-a y site-b (installPlanApproval: Manual)
+for CLUSTER in MI-CLUSTER-SITE-A MI-CLUSTER-SITE-B; do
+  oc --context=$CLUSTER-context -n datagrid \
+    patch $(oc --context=$CLUSTER-context -n datagrid get installplan -o name | head -1) \
+    --type merge -p '{"spec":{"approved":true}}'
+  oc --context=$CLUSTER-context -n keycloak \
+    patch $(oc --context=$CLUSTER-context -n keycloak get installplan -o name | head -1) \
+    --type merge -p '{"spec":{"approved":true}}'
+done
+
+# GitOpsCluster + ApplicationSets (Argo CD despliega todo lo demás)
+oc apply -f clusters/hub-c/gitops/gitopscluster.yaml
 oc apply -f clusters/hub-c/gitops/applicationsets/
-
-# Verificar que Argo CD sincronizó
-oc -n openshift-gitops get application
-# Esperado: datagrid-site-a, datagrid-site-b, rhbk-site-a, rhbk-site-b, edge-proxy
 ```
 
 ---
 
-## Paso 10 — Verificar despliegue
+## Paso 5 — Verificar (automático desde aquí)
 
 ```bash
-# Data Grid en site-a
-oc config use-context site-a-context
-oc -n datagrid get infinispan datagrid-cluster
-oc -n datagrid get pods -l clusterName=datagrid-cluster
-# Esperado: 3 pods Running
+# Argo CD despliega en este orden (sync waves):
+# wave 2: Data Grid (helm/datagrid)
+# wave 3: RHBK (helm/rhbk)
+# wave 4: Edge proxy (helm/edge-proxy) → Routes en hub-c
+# wave 5: client-app (helm/client-app)
 
-# Keycloak en site-a
-oc -n keycloak get keycloak keycloak
-oc -n keycloak get pods -l app=keycloak
-# Esperado: 2 pods Running
+oc -n openshift-gitops get application
+# Esperado: datagrid-site-a, datagrid-site-b, rhbk-site-a, rhbk-site-b,
+#           edge-proxy, client-app-site-a, client-app-site-b
 
-# Edge proxy en hub-c
-oc config use-context hub-c-context
-oc -n edge-proxy get pods
-oc -n edge-proxy get ingress
-
-# Test de conectividad Hot Rod (desde hub-c o cliente externo)
-# TODO: reemplazar <nodeIP> con IP de un nodo de hub-c y <host> con hostname de DG
-curl -k https://datagrid.hub-c.example.com/rest/v2/cache-managers/default/health/status
-
-# Test Keycloak (obtener token)
-curl -s https://keycloak.hub-c.example.com/realms/datagrid/.well-known/openid-configuration \
-  | python3 -m json.tool | grep issuer
+# Test rápido
+curl -sk https://keycloak.apps.MI-CLUSTER-HUB.example.com/health/ready
+curl -sk https://datagrid.apps.MI-CLUSTER-HUB.example.com/rest/v2/cache-managers/default/health/status
 ```
 
 ---
 
-## Qué es 100% automático vs qué requiere acción manual
+## Qué es 100% automático vs manual
 
-| Acción | Automático | Manual |
-|--------|-----------|--------|
-| Instalar operadores en site-a/site-b | ✅ ACM Policy | — |
-| Crear namespaces | ✅ ACM Policy + Argo CD | — |
-| Desplegar Data Grid | ✅ Argo CD (ApplicationSet) | — |
-| Desplegar Keycloak | ✅ Argo CD (ApplicationSet) | — |
-| Importar realm Keycloak | ✅ Argo CD (KeycloakRealmImport) | — |
-| Desplegar edge proxy | ✅ Argo CD (Application) | — |
-| Crear secretos de bootstrap | — | ✅ `oc create secret` |
-| Importar clusters a ACM | — | ✅ Consola ACM o `clusteradm` |
-| Generar certificados TLS | — | ✅ cert-manager o manual |
-| Reemplazar TODOs en YAMLs | — | ✅ Antes del primer push |
-| Verificar canales OLM en OCP 4.22 | — | ✅ Paso 1 de este runbook |
+| Acción | Modo |
+|--------|------|
+| Editar 4 archivos values | ✍ Manual (Paso 1) |
+| Instalar ACM | ✍ Manual (Paso 2) |
+| Importar clusters a ACM | ✍ Manual (Paso 3) |
+| Aplicar ApplicationSets | ✍ Manual (Paso 4, una vez) |
+| Aprobar InstallPlans OLM | ✍ Manual (Paso 4) |
+| Instalar Data Grid + RHBK en site-a y site-b | ✅ Automático (Argo CD) |
+| Configurar caches, PDB, NetworkPolicy, Monitoring | ✅ Automático (Argo CD) |
+| Desplegar edge proxy con Routes 50/50 | ✅ Automático (Argo CD) |
+| Desplegar client-app | ✅ Automático (Argo CD) |
+| Importar realm Keycloak | ✅ Automático (Argo CD) |
+| Drift detection + self-heal | ✅ Automático (Argo CD selfHeal=true) |
+| Cambio de pesos de tráfico | ✍ Editar `helm/edge-proxy/values.yaml` + push |

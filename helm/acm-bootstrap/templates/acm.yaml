@@ -1,0 +1,38 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: acm-operator-group
+  namespace: {{ .Values.namespace }}
+spec:
+  targetNamespaces:
+  - {{ .Values.namespace }}
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: advanced-cluster-management
+  namespace: {{ .Values.namespace }}
+spec:
+  channel: {{ .Values.subscription.channel }}
+  name: advanced-cluster-management
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: {{ .Values.subscription.installPlanApproval }}
+---
+# Aplicar después de que el CSV esté en fase Succeeded:
+#   oc -n open-cluster-management wait csv --all \
+#     --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+apiVersion: operator.open-cluster-management.io/v1
+kind: MultiClusterHub
+metadata:
+  name: multiclusterhub
+  namespace: {{ .Values.namespace }}
+spec:
+  availabilityConfig: {{ .Values.hub.availabilityConfig }}
+  disableHubSelfManagement: {{ .Values.hub.disableHubSelfManagement }}

@@ -1,0 +1,3 @@
+# Override mínimo para site-a — solo lo que difiere del values.yaml global
+expose:
+  host: "datagrid.REPLACE_ME_SITE_A_ROUTE_SUFFIX"   # ej: datagrid.apps.site-a.example.com

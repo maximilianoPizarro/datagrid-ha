@@ -1,0 +1,10 @@
+apiVersion: v2
+name: edge-proxy
+description: >
+  Edge proxy 50/50 sobre OCP Router nativo (Red Hat supported).
+  Usa Route con alternateBackends + ExternalName Services.
+  Sin componentes community. Hot Rod: conexión directa per-sitio desde la app.
+  Puerta abierta a Red Hat Connectivity Link (Kuadrant) para AuthPolicy,
+  RateLimitPolicy y DNSPolicy sin modificar este chart.
+type: application
+version: 0.2.0

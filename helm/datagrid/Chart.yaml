@@ -1,0 +1,6 @@
+apiVersion: v2
+name: datagrid
+description: Red Hat Data Grid 8.6 — Operator + Infinispan CR + Caches + Monitoring
+type: application
+version: 0.1.0
+appVersion: "8.6"

@@ -1,0 +1,38 @@
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: sessions
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  clusterName: {{ .Values.clusterName }}
+  name: sessions
+  template: |
+    <distributed-cache name="sessions" owners="2" mode="SYNC" statistics="true">
+      <expiration lifespan="{{ .Values.caches.sessions.lifespan }}"
+                  max-idle="{{ .Values.caches.sessions.maxIdle }}"
+                  interval="60000"/>
+      <memory max-count="{{ .Values.caches.sessions.maxCount }}" when-full="REMOVE"/>
+      <encoding media-type="application/x-protostream"/>
+    </distributed-cache>
+---
+apiVersion: infinispan.org/v2alpha1
+kind: Cache
+metadata:
+  name: oidc-tokens
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  clusterName: {{ .Values.clusterName }}
+  name: oidc-tokens
+  template: |
+    <distributed-cache name="oidc-tokens" owners="2" mode="SYNC" statistics="true">
+      <expiration lifespan="{{ .Values.caches.oidcTokens.lifespan }}"
+                  max-idle="{{ .Values.caches.oidcTokens.maxIdle }}"
+                  interval="30000"/>
+      <memory max-count="{{ .Values.caches.oidcTokens.maxCount }}" when-full="REMOVE"/>
+      <encoding media-type="application/x-protostream"/>
+    </distributed-cache>

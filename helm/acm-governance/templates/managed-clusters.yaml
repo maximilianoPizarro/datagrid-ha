@@ -1,0 +1,16 @@
+{{- range .Values.clusters }}
+---
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: {{ .name }}
+  labels:
+    cluster.open-cluster-management.io/clusterset: {{ $.Values.clusterSet.name }}
+    environment: production
+    role: active
+    site: {{ .site }}
+    traffic-weight: {{ .trafficWeight | quote }}
+spec:
+  hubAcceptsClient: true
+  leaseDurationSeconds: 60
+{{- end }}

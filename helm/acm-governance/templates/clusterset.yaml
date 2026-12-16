@@ -1,0 +1,30 @@
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSet
+metadata:
+  name: {{ .Values.clusterSet.name }}
+spec:
+  clusterSelector:
+    selectorType: LegacyClusterSetLabel
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: {{ .Values.clusterSet.name }}
+  namespace: {{ .Values.gitopsNamespace }}
+spec:
+  clusterSet: {{ .Values.clusterSet.name }}
+---
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: {{ .Values.clusterSet.name }}
+  namespace: {{ .Values.policiesNamespace }}
+spec:
+  clusterSet: {{ .Values.clusterSet.name }}
+---
+# Namespace para policies
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.policiesNamespace }}

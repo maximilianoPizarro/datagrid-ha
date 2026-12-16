@@ -1,9 +1,0 @@
-apiVersion: policy.open-cluster-management.io/v1beta1
-kind: PolicySet
-metadata:
-  name: datagrid-rhbk-policyset
-  namespace: acm-policies
-spec:
-  description: Instala Data Grid y RHBK vía OLM en todos los clusters activos
-  policies:
-  - install-datagrid-rhbk-operators

@@ -1,6 +1,3 @@
-# ApplicationSet: despliega RHBK (Keycloak) en site-a y site-b.
-# Depende de que Data Grid esté running (wave mayor).
----
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -27,7 +24,11 @@ spec:
       source:
         repoURL: https://github.com/maximilianoPizarro/datagrid-ha
         targetRevision: main
-        path: "overlays/{{.name}}/rhbk"
+        path: helm/rhbk
+        helm:
+          valueFiles:
+          - values.yaml
+          - values-{{.name}}.yaml
       destination:
         server: "{{.server}}"
         namespace: keycloak
