@@ -131,9 +131,16 @@ oc wait kuadrant/kuadrant -n kuadrant-system --for=condition=Ready --timeout=5m
 oc get gatewayclass istio   # controllerName: istio.io/gateway-controller
 ```
 
-Lab MVP: Gateway escucha **HTTP :80** (`gateway.tls.enabled: false`). Para HTTPS,
-copiar el wildcard del Ingress al Secret `datagrid-ha-edge-tls` en `edge-proxy` y
-poner `gateway.tls.enabled: true`.
+Lab MVP: Gateway escucha **HTTP :80** (`gateway.tls.enabled: false`). El chart
+añade Routes OCP (shim) `app|keycloak|datagrid.<hub>` → Service del Gateway para
+reutilizar el DNS `*.apps`. `EnvoyFilter` reescribe el Host al FQDN del spoke.
+
+Smoke:
+```bash
+curl -sk https://app.$(oc -n datagrid-ha-system get secret datagrid-ha-config \
+  -o jsonpath='{.data.hub-route-suffix}' | base64 -d)/
+# → Hello OpenShift! (placeholder client-app)
+```
 
 ### 2a. Instalar ACM en hub-c (dos fases)
 
