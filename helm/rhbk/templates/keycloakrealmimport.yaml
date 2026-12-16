@@ -41,12 +41,11 @@ spec:
     - clientId: client-app
       name: "Client App"
       enabled: true
-      publicClient: false
-      clientAuthenticatorType: client-secret
-      secret: {{ .Values.realm.clients.clientApp.secret | quote }}
+      # Public: RHCL OIDCPolicy token exchange sends client_id only (no client_secret).
+      publicClient: true
       standardFlowEnabled: true
       implicitFlowEnabled: false
-      # Lab: password grant for curl/AuthPolicy Bearer checks (not for production)
+      # Lab: password grant for curl Bearer checks (not for production)
       directAccessGrantsEnabled: true
       protocol: openid-connect
       redirectUris:
@@ -58,8 +57,7 @@ spec:
       - "+"
       attributes:
         access.token.lifespan: "300"
-        # Do not set pkce.code.challenge.method — AuthPolicy 302 redirect has no code_challenge.
-        # KeycloakRealmImport does not clear a prior S256 attribute; strip via DB if reintroduced.
+        # OIDCPolicy/browser may use PKCE; S256 optional — do not force for lab curl flows.
       protocolMappers:
       - name: roles-mapper
         protocol: openid-connect

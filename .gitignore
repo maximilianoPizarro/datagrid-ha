@@ -13,3 +13,19 @@ rendered/
 
 # local kubeconfigs / install state
 .kube/
+
+# ad-hoc curl/kcadm scratch from lab debugging (tokens, client dumps) — repo root only
+/admin*.json
+/admin.token
+/tok
+/tok-*
+/tok*.json
+/cid-*
+/cl-*.json
+/cl-*.put.json
+/cl-*.upd
+/*.token
+/app.body
+/users.json
+/pw.json
+/srv.json

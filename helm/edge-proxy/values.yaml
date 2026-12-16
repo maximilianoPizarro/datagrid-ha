@@ -33,6 +33,7 @@ backends:
     weight: 50
 
 # Components exposed on the hub Gateway (hostname prefix + spoke path host prefix).
+# Optional per-component backends.{siteA,siteB}.weight overrides global backends.
 components:
   - name: client-app
     hubHostPrefix: app
@@ -40,13 +41,28 @@ components:
   - name: keycloak
     hubHostPrefix: keycloak
     spokeHostPrefix: keycloak
+    # Pin KC to site-a until hub remoteCache (shared sessions) is trusted —
+    # 50/50 without shared ISPN causes cookie_not_found / "We are sorry...".
+    backends:
+      siteA:
+        weight: 100
+      siteB:
+        weight: 0
   - name: datagrid
     hubHostPrefix: datagrid
     spokeHostPrefix: datagrid
 
-# Connectivity Link AuthPolicy on HTTPRoute/client-app (JWT + 302 to Keycloak).
+# Legacy JWT-only AuthPolicy (no code→cookie). Keep off when oidcPolicy is on.
 authPolicy:
-  enabled: true
+  enabled: false
   name: client-app-oidc
   realm: datagrid
   clientId: client-app
+
+# RHCL OIDCPolicy: browser login, callback /auth/callback, JWT in cookie.
+oidcPolicy:
+  enabled: true
+  name: client-app-oidc-browser
+  realm: datagrid
+  clientId: client-app
+  cookieName: jwt

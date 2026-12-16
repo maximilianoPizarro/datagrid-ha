@@ -4,6 +4,8 @@
 {{- $wA := .Values.backends.siteA.weight | int }}
 {{- $wB := .Values.backends.siteB.weight | int }}
 {{- range .Values.components }}
+{{- $cwA := dig "backends" "siteA" "weight" $wA . | int }}
+{{- $cwB := dig "backends" "siteB" "weight" $wB . | int }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -25,10 +27,10 @@ spec:
       kind: Hostname
       name: {{ printf "%s.%s" .spokeHostPrefix $siteA | quote }}
       port: 443
-      weight: {{ $wA }}
+      weight: {{ $cwA }}
     - group: networking.istio.io
       kind: Hostname
       name: {{ printf "%s.%s" .spokeHostPrefix $siteB | quote }}
       port: 443
-      weight: {{ $wB }}
+      weight: {{ $cwB }}
 {{- end }}

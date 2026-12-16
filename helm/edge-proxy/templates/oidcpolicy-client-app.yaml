@@ -1,0 +1,31 @@
+{{- if .Values.oidcPolicy.enabled }}
+{{- $hub := include "edge-proxy.configValue" (list . "hub-route-suffix") }}
+{{- $issuer := printf "https://keycloak.%s/realms/%s" $hub .Values.oidcPolicy.realm }}
+{{- $callback := printf "https://app.%s/auth/callback" $hub }}
+# Full browser OIDC (code → cookie) via RHCL OIDCPolicy. Replaces JWT-only AuthPolicy
+# which could not complete the redirect back to the landing page.
+apiVersion: extensions.kuadrant.io/v1alpha1
+kind: OIDCPolicy
+metadata:
+  name: {{ .Values.oidcPolicy.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  provider:
+    issuerURL: {{ $issuer | quote }}
+    clientID: {{ .Values.oidcPolicy.clientId | quote }}
+    authorizationEndpoint: {{ printf "%s/protocol/openid-connect/auth" $issuer | quote }}
+    tokenEndpoint: {{ printf "%s/protocol/openid-connect/token" $issuer | quote }}
+    redirectURI: {{ $callback | quote }}
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: client-app
+  auth:
+    tokenSource:
+      cookie:
+        name: {{ .Values.oidcPolicy.cookieName | default "jwt" | quote }}
+{{- end }}

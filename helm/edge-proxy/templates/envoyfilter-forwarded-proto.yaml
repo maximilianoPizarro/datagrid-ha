@@ -1,0 +1,37 @@
+# OpenShift Route terminates TLS (edge) and forwards HTTP to the Istio Gateway.
+# Without X-Forwarded-Proto=https, Keycloak treats the request as non-secure and
+# skips Secure cookies → LOGIN_ERROR cookie_not_found / "We are sorry...".
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: {{ .Values.gateway.name }}-forwarded-proto
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "edge-proxy.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  workloadSelector:
+    labels:
+      gateway.networking.k8s.io/gateway-name: {{ .Values.gateway.name }}
+  configPatches:
+  - applyTo: HTTP_FILTER
+    match:
+      context: GATEWAY
+      listener:
+        filterChain:
+          filter:
+            name: envoy.filters.network.http_connection_manager
+            subFilter:
+              name: envoy.filters.http.router
+    patch:
+      operation: INSERT_BEFORE
+      value:
+        name: envoy.filters.http.lua
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+          inlineCode: |
+            function envoy_on_request(handle)
+              handle:headers():replace("x-forwarded-proto", "https")
+              handle:headers():replace("x-forwarded-port", "443")
+            end
