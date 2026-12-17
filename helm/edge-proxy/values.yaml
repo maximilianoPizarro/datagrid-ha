@@ -28,9 +28,9 @@ config:
 
 backends:
   siteA:
-    weight: 100
+    weight: 50
   siteB:
-    weight: 0
+    weight: 50
 
 # Components exposed on the hub Gateway (hostname prefix + spoke path host prefix).
 # Optional per-component backends.{siteA,siteB}.weight overrides global backends.
