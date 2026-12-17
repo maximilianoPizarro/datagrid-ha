@@ -64,6 +64,24 @@ spec:
         - CreateNamespace=true
         - SkipDryRunOnMissingResource=true
         - RespectIgnoreDifferences=true
+      # Operator-mutated fields on hub datagrid-sessions (harmless for other hub apps).
+      ignoreDifferences:
+      - group: infinispan.org
+        kind: Infinispan
+        jsonPointers:
+        - /status
+        - /metadata/labels
+        - /metadata/annotations
+        - /spec/version
+        - /spec/configListener
+        - /spec/jmx
+        - /spec/scheduling
+        - /spec/upgrades
+        - /spec/upgradeType
+        - /spec/unsupported
+        - /spec/security/endpointEncryption/clientCert
+        - /spec/security/endpointEncryption/certServiceName
+        - /spec/service/container
 
 # ── Sites: Placement × componente (generators[0] = clusterDecisionResource) ──
 ---
@@ -155,6 +173,16 @@ spec:
         - /status
         - /metadata/labels
         - /metadata/annotations
+        - /spec/version
+        - /spec/configListener
+        - /spec/jmx
+        - /spec/scheduling
+        - /spec/upgrades
+        - /spec/upgradeType
+        - /spec/unsupported
+        - /spec/security/endpointEncryption/clientCert
+        - /spec/security/endpointEncryption/certServiceName
+        - /spec/service/container
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -247,7 +275,10 @@ spec:
         - SkipDryRunOnMissingResource=true
         - RespectIgnoreDifferences=true
       ignoreDifferences:
-      - group: ""
-        kind: ConfigMap
+      # Service CA injects cert data + owning annotations; keep inject-cabundle only in Git.
+      - kind: ConfigMap
+        name: 'client-app-{{.name}}-datagrid-cabundle'
         jqPathExpressions:
-        - .data["service-ca.crt"]
+        - .data
+        - .metadata.annotations["openshift.io/description"]
+        - .metadata.annotations["openshift.io/owning-component"]
